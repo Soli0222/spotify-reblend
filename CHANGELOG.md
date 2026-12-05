@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.7.1](https://github.com/Soli0222/spotify-reblend/compare/v1.7.0...v1.7.1) (2026-12-05)
+
+
+### バグ修正・依存関係の更新
+
+* **ci:** pass render-only values to chart publishing ([#353](https://github.com/Soli0222/spotify-reblend/issues/353)) ([ff5ce62](https://github.com/Soli0222/spotify-reblend/commit/ff5ce62ea36089047ebeb8273ea2c4f8606492c9))
+* **deps:** update node @types/node to ^26.6.11 ([#345](https://github.com/Soli0222/spotify-reblend/issues/345)) ([9f13202](https://github.com/Soli0222/spotify-reblend/commit/9f132024f98fbf3bcca652d6090d3d52aee30963))
+* **deps:** update node @types/react to ^19.3.3 ([#341](https://github.com/Soli0222/spotify-reblend/issues/341)) ([2b780a3](https://github.com/Soli0222/spotify-reblend/commit/2b780a3c9f6c239da8736b688f1cb2fb4ed317a7))
+* **deps:** update node pnpm to v12.25.1 ([#350](https://github.com/Soli0222/spotify-reblend/issues/350)) ([7719dbf](https://github.com/Soli0222/spotify-reblend/commit/7719dbf2c4d6dff450b25488dc8da2a002012b7b))
+* **deps:** update node vite to ^8.4.0 ([#347](https://github.com/Soli0222/spotify-reblend/issues/347)) ([6caf4af](https://github.com/Soli0222/spotify-reblend/commit/6caf4af7fac852335cd41d8f45030801e450cfae))
+* **deps:** update node vitest to ^5.1.2 ([#344](https://github.com/Soli0222/spotify-reblend/issues/344)) ([b909825](https://github.com/Soli0222/spotify-reblend/commit/b90982558ba934a90acc86f427eb90bb2986e846))
+* **deps:** update node.js to v26.14.0 ([#349](https://github.com/Soli0222/spotify-reblend/issues/349)) ([c7edd25](https://github.com/Soli0222/spotify-reblend/commit/c7edd25cc2a1f92faf6ee7b304738187b78a30c7))
+* **deps:** update node.js to v26.14.0 ([#351](https://github.com/Soli0222/spotify-reblend/issues/351)) ([f2a0bd5](https://github.com/Soli0222/spotify-reblend/commit/f2a0bd527694503627c0778429b7689e5da32a97))
+
 ## [1.7.0](https://github.com/Soli0222/spotify-reblend/compare/v1.6.9...v1.7.0) (2026-11-28)
 
 
