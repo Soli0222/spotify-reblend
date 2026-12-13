@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.7.2](https://github.com/Soli0222/spotify-reblend/compare/v1.7.1...v1.7.2) (2026-12-12)
+
+
+### バグ修正・依存関係の更新
+
+* **deps:** update node @opentelemetry/auto-instrumentations-node to v0.84.1 ([#361](https://github.com/Soli0222/spotify-reblend/issues/361)) ([37da774](https://github.com/Soli0222/spotify-reblend/commit/37da774a4cffc350757f2b13dbe175529b8af007))
+* **deps:** update node axios to ^1.22.0 ([#358](https://github.com/Soli0222/spotify-reblend/issues/358)) ([1f53266](https://github.com/Soli0222/spotify-reblend/commit/1f53266f86c305d4382a52f2666eb112180f507f))
+* **deps:** update node pnpm to v12.26.0 ([#355](https://github.com/Soli0222/spotify-reblend/issues/355)) ([f223c54](https://github.com/Soli0222/spotify-reblend/commit/f223c54ce737a36eb311f5c1fcc1a25eed131420))
+* **deps:** update node pnpm to v12.27.0 ([#363](https://github.com/Soli0222/spotify-reblend/issues/363)) ([c505364](https://github.com/Soli0222/spotify-reblend/commit/c5053643d90c51d9a58c520cd8d6e00f39eb36b0))
+* **deps:** update node pnpm to v12.28.0 ([#366](https://github.com/Soli0222/spotify-reblend/issues/366)) ([c11cb4d](https://github.com/Soli0222/spotify-reblend/commit/c11cb4de20ce86943126b49a6ef390cc9e303004))
+* **deps:** update node vite to ^8.4.1 ([#357](https://github.com/Soli0222/spotify-reblend/issues/357)) ([e6a5eec](https://github.com/Soli0222/spotify-reblend/commit/e6a5eec81616c84338c9ff2c921bc5b531158b5c))
+* **deps:** update node vite to ^8.4.2 ([#367](https://github.com/Soli0222/spotify-reblend/issues/367)) ([f1e305c](https://github.com/Soli0222/spotify-reblend/commit/f1e305ca2959b19234d05315c9190167b7efd0f5))
+* **deps:** update node.js to v26.15.0 ([#364](https://github.com/Soli0222/spotify-reblend/issues/364)) ([caf28a3](https://github.com/Soli0222/spotify-reblend/commit/caf28a3ad30f49538ecf35c97bcc49b337879d3a))
+* **deps:** update node.js to v26.15.0 ([#365](https://github.com/Soli0222/spotify-reblend/issues/365)) ([b75a43d](https://github.com/Soli0222/spotify-reblend/commit/b75a43d145b6d89a75848ac3c77f753ae1ed6c30))
+* **deps:** update opentelemetry-js monorepo ([#359](https://github.com/Soli0222/spotify-reblend/issues/359)) ([58ff257](https://github.com/Soli0222/spotify-reblend/commit/58ff25780580ecad1ad7aeb8f3d06fe400933413))
+
 ## [1.7.1](https://github.com/Soli0222/spotify-reblend/compare/v1.7.0...v1.7.1) (2026-12-05)
 
 
