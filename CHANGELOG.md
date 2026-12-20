@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.7.3](https://github.com/Soli0222/spotify-reblend/compare/v1.7.2...v1.7.3) (2026-12-19)
+
+
+### バグ修正・依存関係の更新
+
+* **deps:** update node @types/node to ^26.6.12 ([#368](https://github.com/Soli0222/spotify-reblend/issues/368)) ([15c36a1](https://github.com/Soli0222/spotify-reblend/commit/15c36a162027570085a9cfb7656b39dac7b67fe8))
+* **deps:** update node @types/react to ^19.3.4 ([#376](https://github.com/Soli0222/spotify-reblend/issues/376)) ([51acecf](https://github.com/Soli0222/spotify-reblend/commit/51acecf6aa182c9c6b84ede5bc05a5f77f68b310))
+* **deps:** update node jsdom to ^31.2.0 ([#369](https://github.com/Soli0222/spotify-reblend/issues/369)) ([13591a1](https://github.com/Soli0222/spotify-reblend/commit/13591a135ff32d98a4926005c240b8efcaee7bd9))
+* **deps:** update node jsdom to ^31.3.0 ([#374](https://github.com/Soli0222/spotify-reblend/issues/374)) ([9f4b39b](https://github.com/Soli0222/spotify-reblend/commit/9f4b39bbeb8e5b59366aa0c9c9dff163983ff088))
+* **deps:** update node pnpm to v12.29.0 ([#370](https://github.com/Soli0222/spotify-reblend/issues/370)) ([cc5a0c7](https://github.com/Soli0222/spotify-reblend/commit/cc5a0c739531ce5307810f26b3707d78bc7a72c3))
+* **deps:** update node react-router-dom to ^7.18.8 ([#381](https://github.com/Soli0222/spotify-reblend/issues/381)) ([233d648](https://github.com/Soli0222/spotify-reblend/commit/233d648dd9b0d76f973860dca673800e6f2dbdf0))
+* **deps:** update node tsx to ^4.23.16 ([#373](https://github.com/Soli0222/spotify-reblend/issues/373)) ([9445053](https://github.com/Soli0222/spotify-reblend/commit/944505382f036c87a519cf6caf5f0ab21fd05718))
+* **deps:** update node vite to ^8.4.3 ([#375](https://github.com/Soli0222/spotify-reblend/issues/375)) ([26342f3](https://github.com/Soli0222/spotify-reblend/commit/26342f3ecc179bd51b3807f48abb207bbd515d42))
+* **deps:** update node vite to ^8.4.4 ([#379](https://github.com/Soli0222/spotify-reblend/issues/379)) ([6364b55](https://github.com/Soli0222/spotify-reblend/commit/6364b5519f71f899f929d683deec2d827a62c380))
+* **deps:** update node.js to v26.15.1 ([#377](https://github.com/Soli0222/spotify-reblend/issues/377)) ([e54348f](https://github.com/Soli0222/spotify-reblend/commit/e54348fc4142c2e852c33a383d8ee0b04671bff8))
+* **deps:** update node.js to v26.15.1 ([#378](https://github.com/Soli0222/spotify-reblend/issues/378)) ([0c39e72](https://github.com/Soli0222/spotify-reblend/commit/0c39e72ef8a16f114e3c50d15cabe871ec4806dc))
+
 ## [1.7.2](https://github.com/Soli0222/spotify-reblend/compare/v1.7.1...v1.7.2) (2026-12-12)
 
 
