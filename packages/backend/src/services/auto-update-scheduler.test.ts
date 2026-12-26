@@ -123,22 +123,20 @@ describe('automatic update scheduler', () => {
         vi.stubEnv('AUTO_UPDATE_CONCURRENCY', '2');
 
         expect(startAutoUpdateScheduler()).toBe(scheduledTask);
-        expect(mocks.cronSchedule).toHaveBeenCalledWith(
-            '15 4 * * *',
-            expect.any(Function),
-            { timezone: 'UTC' }
-        );
+        expect(mocks.cronSchedule).toHaveBeenCalledWith('15 4 * * *', expect.any(Function), { timezone: 'UTC' });
     });
 
     it('falls back to defaults and warns for invalid environment values', () => {
         mocks.cronValidate.mockReturnValue(false);
 
-        expect(getAutoUpdateConfig({
-            AUTO_UPDATE_ENABLED: 'yes',
-            AUTO_UPDATE_CRON: 'invalid',
-            AUTO_UPDATE_TZ: 'Not/A-Timezone',
-            AUTO_UPDATE_CONCURRENCY: '0',
-        })).toEqual({
+        expect(
+            getAutoUpdateConfig({
+                AUTO_UPDATE_ENABLED: 'yes',
+                AUTO_UPDATE_CRON: 'invalid',
+                AUTO_UPDATE_TZ: 'Not/A-Timezone',
+                AUTO_UPDATE_CONCURRENCY: '0',
+            })
+        ).toEqual({
             enabled: false,
             cronExpression: '0 5 * * *',
             timezone: 'Asia/Tokyo',
@@ -148,9 +146,7 @@ describe('automatic update scheduler', () => {
     });
 
     it('does nothing when no playlists are eligible', async () => {
-        mocks.lockQuery
-            .mockResolvedValueOnce({ rows: [{ locked: true }] })
-            .mockResolvedValueOnce({ rows: [] });
+        mocks.lockQuery.mockResolvedValueOnce({ rows: [{ locked: true }] }).mockResolvedValueOnce({ rows: [] });
 
         await runAutoUpdateJob(enabledConfig);
 
@@ -161,14 +157,12 @@ describe('automatic update scheduler', () => {
     });
 
     it('records successful and failed updates without stopping later playlists', async () => {
-        mocks.lockQuery
-            .mockResolvedValueOnce({ rows: [{ locked: true }] })
-            .mockResolvedValueOnce({
-                rows: [
-                    { id: 1, auto_update_sort_mode: 'shuffle' },
-                    { id: 2, auto_update_sort_mode: 'smart' },
-                ],
-            });
+        mocks.lockQuery.mockResolvedValueOnce({ rows: [{ locked: true }] }).mockResolvedValueOnce({
+            rows: [
+                { id: 1, auto_update_sort_mode: 'shuffle' },
+                { id: 2, auto_update_sort_mode: 'smart' },
+            ],
+        });
         mocks.generatePlaylist
             .mockResolvedValueOnce(successfulOutcome())
             .mockRejectedValueOnce(new Error('Spotify unavailable'));
@@ -177,8 +171,16 @@ describe('automatic update scheduler', () => {
 
         expect(mocks.generatePlaylist).toHaveBeenNthCalledWith(1, 1, { sortMode: 'shuffle' });
         expect(mocks.generatePlaylist).toHaveBeenNthCalledWith(2, 2, { sortMode: 'smart' });
-        expect(mocks.poolQuery).toHaveBeenNthCalledWith(1, expect.stringContaining('last_auto_update_status'), ['success', null, 1]);
-        expect(mocks.poolQuery).toHaveBeenNthCalledWith(2, expect.stringContaining('last_auto_update_status'), ['failed', 'Automatic update failed', 2]);
+        expect(mocks.poolQuery).toHaveBeenNthCalledWith(1, expect.stringContaining('last_auto_update_status'), [
+            'success',
+            null,
+            1,
+        ]);
+        expect(mocks.poolQuery).toHaveBeenNthCalledWith(2, expect.stringContaining('last_auto_update_status'), [
+            'failed',
+            'Automatic update failed',
+            2,
+        ]);
         expect(mocks.autoUpdateRuns).toHaveBeenCalledWith({ result: 'success' });
         expect(mocks.autoUpdateRuns).toHaveBeenCalledWith({ result: 'failed' });
     });
@@ -187,16 +189,17 @@ describe('automatic update scheduler', () => {
         mocks.lockQuery
             .mockResolvedValueOnce({ rows: [{ locked: true }] })
             .mockResolvedValueOnce({ rows: [{ id: 1, auto_update_sort_mode: 'shuffle' }] });
-        mocks.generatePlaylist.mockResolvedValueOnce(successfulOutcome([
-            { id: 2, displayName: 'Member', reason: 'token-invalid' },
-        ]));
+        mocks.generatePlaylist.mockResolvedValueOnce(
+            successfulOutcome([{ id: 2, displayName: 'Member', reason: 'token-invalid' }])
+        );
 
         await runAutoUpdateJob(enabledConfig);
 
-        expect(mocks.poolQuery).toHaveBeenCalledWith(
-            expect.stringContaining('last_auto_update_status'),
-            ['partial', 'Skipped 1 member(s)', 1]
-        );
+        expect(mocks.poolQuery).toHaveBeenCalledWith(expect.stringContaining('last_auto_update_status'), [
+            'partial',
+            'Skipped 1 member(s)',
+            1,
+        ]);
         expect(mocks.autoUpdateRuns).toHaveBeenCalledWith({ result: 'partial' });
         expect(mocks.autoUpdateLastSuccessTimestamp).not.toHaveBeenCalled();
     });
@@ -220,10 +223,10 @@ describe('automatic update scheduler', () => {
 
         await runAutoUpdateJob(enabledConfig);
 
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await new Promise((resolve) => setTimeout(resolve, 50));
         const spans = exporter.getFinishedSpans();
-        const runSpan = spans.find(span => span.name === 'auto_update.run');
-        const playlistSpan = spans.find(span => span.name === 'auto_update.playlist');
+        const runSpan = spans.find((span) => span.name === 'auto_update.run');
+        const playlistSpan = spans.find((span) => span.name === 'auto_update.playlist');
         expect(runSpan?.parentSpanContext).toBeUndefined();
         expect(runSpan?.attributes).toMatchObject({ 'job.playlist_count': 1 });
         expect(playlistSpan?.attributes).toMatchObject({ 'playlist.id': 1 });

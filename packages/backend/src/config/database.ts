@@ -8,50 +8,50 @@ dotenv.config();
 let connectionString = process.env.DATABASE_URL;
 
 if (!connectionString || connectionString.includes(':@')) {
-  const user = process.env.POSTGRES_USER;
-  const password = process.env.POSTGRES_PASSWORD;
-  const db = process.env.POSTGRES_DB;
-  const port = process.env.POSTGRES_PORT || '5432';
-  const host = process.env.POSTGRES_HOST || 'localhost';
+    const user = process.env.POSTGRES_USER;
+    const password = process.env.POSTGRES_PASSWORD;
+    const db = process.env.POSTGRES_DB;
+    const port = process.env.POSTGRES_PORT || '5432';
+    const host = process.env.POSTGRES_HOST || 'localhost';
 
-  if (user && password && db) {
-    connectionString = `postgresql://${user}:${password}@${host}:${port}/${db}`;
-  }
+    if (user && password && db) {
+        connectionString = `postgresql://${user}:${password}@${host}:${port}/${db}`;
+    }
 }
 
 export const pool = new Pool({
-  connectionString,
+    connectionString,
 });
 
 function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function connectWithRetry() {
-  const maxAttempts = parseInt(process.env.DB_CONNECT_ATTEMPTS || '12', 10);
-  const retryDelayMs = parseInt(process.env.DB_CONNECT_RETRY_MS || '2500', 10);
-  let lastError: unknown;
+    const maxAttempts = parseInt(process.env.DB_CONNECT_ATTEMPTS || '12', 10);
+    const retryDelayMs = parseInt(process.env.DB_CONNECT_RETRY_MS || '2500', 10);
+    let lastError: unknown;
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    try {
-      return await pool.connect();
-    } catch (error) {
-      lastError = error;
-      logger.warn({ err: error, attempt, maxAttempts }, 'Database connection failed, retrying');
-      if (attempt < maxAttempts) {
-        await sleep(retryDelayMs);
-      }
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        try {
+            return await pool.connect();
+        } catch (error) {
+            lastError = error;
+            logger.warn({ err: error, attempt, maxAttempts }, 'Database connection failed, retrying');
+            if (attempt < maxAttempts) {
+                await sleep(retryDelayMs);
+            }
+        }
     }
-  }
 
-  throw lastError;
+    throw lastError;
 }
 
 export async function initDatabase(): Promise<void> {
-  const client = await connectWithRetry();
-  try {
-    // Create tables if they don't exist
-    await client.query(`
+    const client = await connectWithRetry();
+    try {
+        // Create tables if they don't exist
+        await client.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
         spotify_id VARCHAR(255) UNIQUE NOT NULL,
@@ -116,8 +116,8 @@ export async function initDatabase(): Promise<void> {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS token_status VARCHAR(20) DEFAULT 'active';
       ALTER TABLE users ADD COLUMN IF NOT EXISTS token_invalidated_at TIMESTAMP;
     `);
-    console.log('Database tables initialized');
-  } finally {
-    client.release();
-  }
+        console.log('Database tables initialized');
+    } finally {
+        client.release();
+    }
 }

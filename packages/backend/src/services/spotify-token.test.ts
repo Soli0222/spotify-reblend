@@ -57,11 +57,9 @@ describe('getValidAccessToken', () => {
             tokenInvalid: true,
         });
 
-        expect(mocks.query).toHaveBeenNthCalledWith(
-            1,
-            expect.stringContaining("SET token_status = 'invalid'"),
-            [expiredUser.id]
-        );
+        expect(mocks.query).toHaveBeenNthCalledWith(1, expect.stringContaining("SET token_status = 'invalid'"), [
+            expiredUser.id,
+        ]);
         expect(mocks.tokenInvalidated).toHaveBeenCalledOnce();
         expect(mocks.usersTokenInvalid).toHaveBeenCalledWith(1);
         expect(mocks.loggerWarn).toHaveBeenCalledWith(
@@ -89,11 +87,11 @@ describe('getValidAccessToken', () => {
             refresh_token: 'new-refresh-token',
             expires_in: 3600,
         });
-        mocks.query
-            .mockResolvedValueOnce({ rows: [] })
-            .mockResolvedValueOnce({ rows: [{ count: '0' }] });
+        mocks.query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [{ count: '0' }] });
 
-        await expect(getValidAccessToken({ ...expiredUser, token_status: 'invalid' }, { forceRefresh: true })).resolves.toMatchObject({
+        await expect(
+            getValidAccessToken({ ...expiredUser, token_status: 'invalid' }, { forceRefresh: true })
+        ).resolves.toMatchObject({
             accessToken: 'new-access-token',
             tokenInvalid: false,
         });

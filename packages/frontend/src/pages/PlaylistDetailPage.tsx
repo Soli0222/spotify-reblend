@@ -1,7 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { playlistApi, authApi, invitationApi, PlaylistDetail, PlaylistTrack, SkippedMember, SortMode } from '../services/api';
+import {
+    playlistApi,
+    authApi,
+    invitationApi,
+    PlaylistDetail,
+    PlaylistTrack,
+    SkippedMember,
+    SortMode,
+} from '../services/api';
 import './PlaylistDetailPage.css';
 
 interface SearchUser {
@@ -98,10 +106,10 @@ export default function PlaylistDetailPage() {
             const response = await authApi.searchUsers(query);
             // Filter out existing members and pending invitations
             const existingIds = new Set([
-                ...playlist!.members.map(m => m.id),
-                ...playlist!.pendingInvitations.map(i => i.userId),
+                ...playlist!.members.map((m) => m.id),
+                ...playlist!.pendingInvitations.map((i) => i.userId),
             ]);
-            setSearchResults(response.data.filter(u => !existingIds.has(u.id)));
+            setSearchResults(response.data.filter((u) => !existingIds.has(u.id)));
         } catch (err) {
             console.error('Search failed:', err);
         } finally {
@@ -175,10 +183,14 @@ export default function PlaylistDetailPage() {
                 enabled,
                 sortMode: autoUpdateSortMode,
             });
-            setPlaylist(currentPlaylist => currentPlaylist ? {
-                ...currentPlaylist,
-                ...response.data,
-            } : currentPlaylist);
+            setPlaylist((currentPlaylist) =>
+                currentPlaylist
+                    ? {
+                          ...currentPlaylist,
+                          ...response.data,
+                      }
+                    : currentPlaylist
+            );
         } catch (err) {
             console.error('Failed to update auto update settings:', err);
             setAutoUpdateError('自動更新の設定に失敗しました');
@@ -219,8 +231,8 @@ export default function PlaylistDetailPage() {
     const isOwner = playlist.userRole === 'owner';
     const canGenerate = isOwner && playlist.members.length >= 1;
     const isRegenerate = playlist.status === 'generated';
-    const invalidOtherMembers = playlist.members.filter(member =>
-        member.tokenStatus === 'invalid' && member.id !== user?.id
+    const invalidOtherMembers = playlist.members.filter(
+        (member) => member.tokenStatus === 'invalid' && member.id !== user?.id
     );
 
     return (
@@ -238,7 +250,14 @@ export default function PlaylistDetailPage() {
 
                     <div className="page-header">
                         <Link to="/dashboard" className="back-link">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                            >
                                 <path d="M19 12H5M12 19l-7-7 7-7" />
                             </svg>
                             ダッシュボードに戻る
@@ -253,9 +272,7 @@ export default function PlaylistDetailPage() {
                                 {playlist.status === 'generated' ? '生成済み' : '準備中'}
                             </span>
                         </div>
-                        {playlist.description && (
-                            <p className="detail-description">{playlist.description}</p>
-                        )}
+                        {playlist.description && <p className="detail-description">{playlist.description}</p>}
                         <div className="detail-meta">
                             <span>作成者: {playlist.ownerName}</span>
                             <span>メンバー: {playlist.members.length}人</span>
@@ -270,7 +287,10 @@ export default function PlaylistDetailPage() {
                             <p>{generateResult.trackCount}曲がブレンドされました</p>
                             {generateResult.skippedMembers.length > 0 && (
                                 <p className="generate-skipped-members">
-                                    {generateResult.skippedMembers.map(member => member.displayName ?? '不明なメンバー').join('、')}さんの曲は取得できませんでした
+                                    {generateResult.skippedMembers
+                                        .map((member) => member.displayName ?? '不明なメンバー')
+                                        .join('、')}
+                                    さんの曲は取得できませんでした
                                 </p>
                             )}
                             <a
@@ -303,11 +323,7 @@ export default function PlaylistDetailPage() {
                                     {tracks.map((track, index) => (
                                         <div key={`${track.id}-${index}`} className="track-item card">
                                             {track.albumImage && (
-                                                <img
-                                                    src={track.albumImage}
-                                                    alt={track.album}
-                                                    className="track-image"
-                                                />
+                                                <img src={track.albumImage} alt={track.album} className="track-image" />
                                             )}
                                             <div className="track-info">
                                                 <span className="track-name">{track.name}</span>
@@ -332,9 +348,7 @@ export default function PlaylistDetailPage() {
                         <div className="member-list">
                             {playlist.members.map((member) => (
                                 <div key={member.id} className="member-item card">
-                                    <div className="member-avatar">
-                                        {member.displayName.charAt(0).toUpperCase()}
-                                    </div>
+                                    <div className="member-avatar">{member.displayName.charAt(0).toUpperCase()}</div>
                                     <div className="member-info">
                                         <span className="member-name">
                                             {member.displayName}
@@ -389,9 +403,7 @@ export default function PlaylistDetailPage() {
                                     {isSearching && <div className="search-spinner"></div>}
                                 </div>
 
-                                {inviteError && (
-                                    <div className="form-error">{inviteError}</div>
-                                )}
+                                {inviteError && <div className="form-error">{inviteError}</div>}
 
                                 {searchResults.length > 0 && (
                                     <div className="search-results">
@@ -428,22 +440,24 @@ export default function PlaylistDetailPage() {
                             </h2>
                             <div className="generate-card card">
                                 <p className="generate-info">
-                                    メンバー全員の過去1ヶ月のトップ曲をブレンドして、
-                                    100曲のプレイリストを作成します。
+                                    メンバー全員の過去1ヶ月のトップ曲をブレンドして、 100曲のプレイリストを作成します。
                                     <br />
                                     <small>※ インストゥルメンタル曲は自動的に除外されます</small>
                                 </p>
 
                                 {invalidOtherMembers.length > 0 && (
                                     <p className="generate-warning">
-                                        {invalidOtherMembers.map(member => member.displayName).join('、')}さんのSpotify連携が切れているため、曲は含まれません。本人に再ログインを依頼してください。
+                                        {invalidOtherMembers.map((member) => member.displayName).join('、')}
+                                        さんのSpotify連携が切れているため、曲は含まれません。本人に再ログインを依頼してください。
                                     </p>
                                 )}
 
                                 <div className="sort-mode-selector">
                                     <label className="sort-mode-label">曲の並び順:</label>
                                     <div className="sort-mode-options">
-                                        <label className={`sort-mode-option ${sortMode === 'shuffle' ? 'selected' : ''}`}>
+                                        <label
+                                            className={`sort-mode-option ${sortMode === 'shuffle' ? 'selected' : ''}`}
+                                        >
                                             <input
                                                 type="radio"
                                                 name="sortMode"
@@ -474,9 +488,7 @@ export default function PlaylistDetailPage() {
                                     </div>
                                 </div>
 
-                                {error && (
-                                    <div className="form-error">{error}</div>
-                                )}
+                                {error && <div className="form-error">{error}</div>}
 
                                 <button
                                     className="btn btn-primary btn-lg"
@@ -490,7 +502,14 @@ export default function PlaylistDetailPage() {
                                         </>
                                     ) : (
                                         <>
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <svg
+                                                width="20"
+                                                height="20"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                            >
                                                 {isRegenerate ? (
                                                     <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
                                                 ) : (
@@ -520,7 +539,9 @@ export default function PlaylistDetailPage() {
                                             role="switch"
                                             checked={playlist.autoUpdateEnabled}
                                             disabled={playlist.status !== 'generated' || isUpdatingAutoUpdate}
-                                            onChange={(event) => handleAutoUpdate(event.target.checked, playlist.autoUpdateSortMode)}
+                                            onChange={(event) =>
+                                                handleAutoUpdate(event.target.checked, playlist.autoUpdateSortMode)
+                                            }
                                         />
                                         <span className="auto-update-toggle-track" aria-hidden="true">
                                             <span className="auto-update-toggle-thumb"></span>
@@ -535,14 +556,18 @@ export default function PlaylistDetailPage() {
                                     <div className="sort-mode-selector">
                                         <label className="sort-mode-label">自動更新時の曲の並び順:</label>
                                         <div className="sort-mode-options">
-                                            <label className={`sort-mode-option ${playlist.autoUpdateSortMode === 'shuffle' ? 'selected' : ''}`}>
+                                            <label
+                                                className={`sort-mode-option ${playlist.autoUpdateSortMode === 'shuffle' ? 'selected' : ''}`}
+                                            >
                                                 <input
                                                     type="radio"
                                                     name="autoUpdateSortMode"
                                                     value="shuffle"
                                                     checked={playlist.autoUpdateSortMode === 'shuffle'}
                                                     disabled={playlist.status !== 'generated' || isUpdatingAutoUpdate}
-                                                    onChange={() => handleAutoUpdate(playlist.autoUpdateEnabled, 'shuffle')}
+                                                    onChange={() =>
+                                                        handleAutoUpdate(playlist.autoUpdateEnabled, 'shuffle')
+                                                    }
                                                 />
                                                 <span className="sort-mode-icon">🎲</span>
                                                 <span className="sort-mode-text">
@@ -550,14 +575,18 @@ export default function PlaylistDetailPage() {
                                                     <span className="sort-mode-desc">ランダムに並べる</span>
                                                 </span>
                                             </label>
-                                            <label className={`sort-mode-option ${playlist.autoUpdateSortMode === 'smart' ? 'selected' : ''}`}>
+                                            <label
+                                                className={`sort-mode-option ${playlist.autoUpdateSortMode === 'smart' ? 'selected' : ''}`}
+                                            >
                                                 <input
                                                     type="radio"
                                                     name="autoUpdateSortMode"
                                                     value="smart"
                                                     checked={playlist.autoUpdateSortMode === 'smart'}
                                                     disabled={playlist.status !== 'generated' || isUpdatingAutoUpdate}
-                                                    onChange={() => handleAutoUpdate(playlist.autoUpdateEnabled, 'smart')}
+                                                    onChange={() =>
+                                                        handleAutoUpdate(playlist.autoUpdateEnabled, 'smart')
+                                                    }
                                                 />
                                                 <span className="sort-mode-icon">✨</span>
                                                 <span className="sort-mode-text">
@@ -568,14 +597,12 @@ export default function PlaylistDetailPage() {
                                         </div>
                                     </div>
 
-                                    {autoUpdateError && (
-                                        <div className="form-error">{autoUpdateError}</div>
-                                    )}
+                                    {autoUpdateError && <div className="form-error">{autoUpdateError}</div>}
                                 </>
                             ) : (
                                 <p className="auto-update-readonly">
-                                    自動更新は{playlist.autoUpdateEnabled ? '有効' : '無効'}です
-                                    （並び順: {playlist.autoUpdateSortMode === 'smart' ? 'スマートソート' : 'シャッフル'}）
+                                    自動更新は{playlist.autoUpdateEnabled ? '有効' : '無効'}です （並び順:{' '}
+                                    {playlist.autoUpdateSortMode === 'smart' ? 'スマートソート' : 'シャッフル'}）
                                 </p>
                             )}
 
@@ -617,10 +644,7 @@ export default function PlaylistDetailPage() {
                             <div className="card">
                                 <h3 className="section-title">危険ゾーン</h3>
                                 {!showDeleteConfirm ? (
-                                    <button
-                                        className="btn btn-danger"
-                                        onClick={() => setShowDeleteConfirm(true)}
-                                    >
+                                    <button className="btn btn-danger" onClick={() => setShowDeleteConfirm(true)}>
                                         プレイリストを削除
                                     </button>
                                 ) : (

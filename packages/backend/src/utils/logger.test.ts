@@ -41,10 +41,7 @@ describe('traceContextMixin', () => {
     it('adds the active span identifiers', () => {
         const span = trace.getTracer('logger-test').startSpan('active-span');
 
-        const fields = context.with(
-            trace.setSpan(context.active(), span),
-            traceContextMixin,
-        );
+        const fields = context.with(trace.setSpan(context.active(), span), traceContextMixin);
 
         expect(fields).toEqual({
             trace_id: span.spanContext().traceId,
@@ -80,18 +77,18 @@ describe('traceContextMixin', () => {
         }
 
         await new Promise<void>((resolve, reject) => {
-            const request = http.get(`http://127.0.0.1:${address.port}/`, response => {
+            const request = http.get(`http://127.0.0.1:${address.port}/`, (response) => {
                 response.resume();
                 response.on('end', resolve);
             });
             request.on('error', reject);
         });
         await new Promise<void>((resolve, reject) => {
-            server.close(error => error ? reject(error) : resolve());
+            server.close((error) => (error ? reject(error) : resolve()));
         });
 
-        const handlerLog = sink.entries.find(entry => entry.msg === 'Handler log');
-        const completionLog = sink.entries.find(entry => entry.msg === 'request completed');
+        const handlerLog = sink.entries.find((entry) => entry.msg === 'Handler log');
+        const completionLog = sink.entries.find((entry) => entry.msg === 'request completed');
 
         expect(handlerLog).toMatchObject({
             trace_id: expect.any(String),

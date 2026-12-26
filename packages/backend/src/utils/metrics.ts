@@ -72,7 +72,7 @@ export const metrics = {
         name: 'reblend_auto_update_last_success_timestamp',
         help: 'Unix timestamp of the most recent successful automatic playlist update',
         registers: [registry],
-    })
+    }),
 };
 
 // Start Metrics Server

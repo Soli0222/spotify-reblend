@@ -44,7 +44,7 @@ function timingSafeEqual(a: string, b: string): boolean {
     return aBuffer.length === bBuffer.length && crypto.timingSafeEqual(aBuffer, bBuffer);
 }
 
-export function parseCookies(header: string | undefined): Record<string, string> {
+function parseCookies(header: string | undefined): Record<string, string> {
     if (!header) return {};
 
     return header.split(';').reduce<Record<string, string>>((cookies, part) => {

@@ -55,7 +55,7 @@ app.use((req, res, next) => {
             {
                 method: req.method,
                 route: route !== 'unknown' ? route : 'other',
-                status: res.statusCode
+                status: res.statusCode,
             },
             durationInSeconds
         );
@@ -63,7 +63,7 @@ app.use((req, res, next) => {
         metrics.httpRequests.inc({
             method: req.method,
             route: route !== 'unknown' ? route : 'other',
-            status: res.statusCode
+            status: res.statusCode,
         });
     });
 
@@ -131,7 +131,7 @@ function closeServer(serverToClose: Server | undefined): Promise<void> {
     }
 
     return new Promise((resolve, reject) => {
-        serverToClose.close(error => {
+        serverToClose.close((error) => {
             if (error) {
                 reject(error);
                 return;

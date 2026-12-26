@@ -5,13 +5,13 @@ import { withSpan } from '../utils/tracing';
 const SPOTIFY_API_BASE = 'https://api.spotify.com/v1';
 const SPOTIFY_AUTH_BASE = 'https://accounts.spotify.com';
 
-export interface SpotifyTokens {
+interface SpotifyTokens {
     access_token: string;
     refresh_token: string;
     expires_in: number;
 }
 
-export interface SpotifyUser {
+interface SpotifyUser {
     id: string;
     display_name: string;
     email: string;
@@ -29,11 +29,11 @@ export interface SpotifyTrack {
     };
 }
 
-export interface TrackFilterOptions {
+interface TrackFilterOptions {
     minDurationMs?: number;
 }
 
-export interface TrackFilterResult {
+interface TrackFilterResult {
     tracks: SpotifyTrack[];
     filteredByDuration: number;
     filteredByName: number;
@@ -43,7 +43,7 @@ const DEFAULT_MIN_TRACK_DURATION_MS = 90000;
 const MAX_RATE_LIMIT_RETRY_DELAY_MS = 5000;
 
 function sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function retryAfterMs(error: unknown): number | null {
@@ -54,9 +54,7 @@ function retryAfterMs(error: unknown): number | null {
     const retryAfter = error.response.headers?.['retry-after'];
     const seconds = Number(retryAfter);
     const delayMs = seconds * 1000;
-    return Number.isFinite(delayMs) && delayMs >= 0 && delayMs <= MAX_RATE_LIMIT_RETRY_DELAY_MS
-        ? delayMs
-        : null;
+    return Number.isFinite(delayMs) && delayMs >= 0 && delayMs <= MAX_RATE_LIMIT_RETRY_DELAY_MS ? delayMs : null;
 }
 
 async function retryOnRateLimit<T>(request: () => Promise<T>): Promise<T> {
@@ -78,10 +76,12 @@ export function isRefreshTokenPermanentlyInvalid(error: unknown): boolean {
     }
 
     const responseData = error.response.data;
-    return typeof responseData === 'object'
-        && responseData !== null
-        && 'error' in responseData
-        && responseData.error === 'invalid_grant';
+    return (
+        typeof responseData === 'object' &&
+        responseData !== null &&
+        'error' in responseData &&
+        responseData.error === 'invalid_grant'
+    );
 }
 
 export const INSTRUMENTAL_TRACK_NAME_PATTERNS: readonly RegExp[] = [
@@ -111,7 +111,7 @@ export function normalizeTrackName(name: string): string {
     return name.normalize('NFKC').replace(/[〜～]/g, '~');
 }
 
-export class SpotifyService {
+class SpotifyService {
     private clientId: string;
     private clientSecret: string;
     private redirectUri: string;
@@ -181,26 +181,34 @@ export class SpotifyService {
     }
 
     async getCurrentUser(accessToken: string): Promise<SpotifyUser> {
-        const response = await retryOnRateLimit(() => axios.get(`${SPOTIFY_API_BASE}/me`, {
-            headers: { Authorization: `Bearer ${accessToken}` },
-        }));
+        const response = await retryOnRateLimit(() =>
+            axios.get(`${SPOTIFY_API_BASE}/me`, {
+                headers: { Authorization: `Bearer ${accessToken}` },
+            })
+        );
         return response.data;
     }
 
     async getTopTracks(accessToken: string, limit: number = 50, userId?: number): Promise<SpotifyTrack[]> {
-        return withSpan('spotify.top_tracks', {
-            ...(userId === undefined ? {} : { 'spotify.user_id': userId }),
-        }, async span => {
-            const response = await retryOnRateLimit(() => axios.get(`${SPOTIFY_API_BASE}/me/top/tracks`, {
-                headers: { Authorization: `Bearer ${accessToken}` },
-                params: {
-                    time_range: 'short_term', // Last 4 weeks (1 month)
-                    limit,
-                },
-            }));
-            span?.setAttribute('spotify.track_count', response.data.items.length);
-            return response.data.items;
-        });
+        return withSpan(
+            'spotify.top_tracks',
+            {
+                ...(userId === undefined ? {} : { 'spotify.user_id': userId }),
+            },
+            async (span) => {
+                const response = await retryOnRateLimit(() =>
+                    axios.get(`${SPOTIFY_API_BASE}/me/top/tracks`, {
+                        headers: { Authorization: `Bearer ${accessToken}` },
+                        params: {
+                            time_range: 'short_term', // Last 4 weeks (1 month)
+                            limit,
+                        },
+                    })
+                );
+                span?.setAttribute('spotify.track_count', response.data.items.length);
+                return response.data.items;
+            }
+        );
     }
 
     /**
@@ -209,11 +217,14 @@ export class SpotifyService {
      * so we use name-based heuristics instead.
      */
     filterInstrumentalTracks(tracks: SpotifyTrack[]): SpotifyTrack[] {
-        return tracks.filter(track => {
+        return tracks.filter((track) => {
             const name = normalizeTrackName(track.name);
             for (const pattern of INSTRUMENTAL_TRACK_NAME_PATTERNS) {
                 if (pattern.test(name)) {
-                    logger.debug({ trackName: track.name, pattern: pattern.source }, 'Excluded instrumental track by name pattern');
+                    logger.debug(
+                        { trackName: track.name, pattern: pattern.source },
+                        'Excluded instrumental track by name pattern'
+                    );
                     return false;
                 }
             }
@@ -226,11 +237,11 @@ export class SpotifyService {
             return tracks;
         }
 
-        return tracks.filter(track => track.duration_ms === undefined || track.duration_ms >= minDurationMs);
+        return tracks.filter((track) => track.duration_ms === undefined || track.duration_ms >= minDurationMs);
     }
 
     filterTracks(tracks: SpotifyTrack[], options: TrackFilterOptions = {}): TrackFilterResult {
-        return withSpan('tracks.filter', { 'filter.input_count': tracks.length }, span => {
+        return withSpan('tracks.filter', { 'filter.input_count': tracks.length }, (span) => {
             const minDurationMs = options.minDurationMs ?? this.getMinTrackDurationMs();
             const tracksWithoutInstrumentals = this.filterInstrumentalTracks(tracks);
             const filteredTracks = this.filterShortTracks(tracksWithoutInstrumentals, minDurationMs);
@@ -271,80 +282,92 @@ export class SpotifyService {
         name: string,
         description: string
     ): Promise<{ id: string; external_urls: { spotify: string } }> {
-        const response = await retryOnRateLimit(() => axios.post(
-            `${SPOTIFY_API_BASE}/users/${userId}/playlists`,
-            {
-                name,
-                description,
-                public: false,
-                collaborative: true,
-            },
-            {
-                headers: {
-                    Authorization: `Bearer ${accessToken}`,
-                    'Content-Type': 'application/json',
+        const response = await retryOnRateLimit(() =>
+            axios.post(
+                `${SPOTIFY_API_BASE}/users/${userId}/playlists`,
+                {
+                    name,
+                    description,
+                    public: false,
+                    collaborative: true,
                 },
-            }
-        ));
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        'Content-Type': 'application/json',
+                    },
+                }
+            )
+        );
         return response.data;
     }
 
-    async addTracksToPlaylist(
-        accessToken: string,
-        playlistId: string,
-        trackUris: string[]
-    ): Promise<void> {
-        return withSpan('spotify.playlist.write', {
-            'spotify.playlist_id': playlistId,
-            'spotify.batch_count': Math.ceil(trackUris.length / 100),
-        }, async () => {
-            // Spotify allows max 100 tracks per request
-            for (let i = 0; i < trackUris.length; i += 100) {
-                const batch = trackUris.slice(i, i + 100);
-                await retryOnRateLimit(() => axios.post(
-                    `${SPOTIFY_API_BASE}/playlists/${playlistId}/tracks`,
-                    { uris: batch },
-                    {
-                        headers: {
-                            Authorization: `Bearer ${accessToken}`,
-                            'Content-Type': 'application/json',
-                        },
-                    }
-                ));
+    async addTracksToPlaylist(accessToken: string, playlistId: string, trackUris: string[]): Promise<void> {
+        return withSpan(
+            'spotify.playlist.write',
+            {
+                'spotify.playlist_id': playlistId,
+                'spotify.batch_count': Math.ceil(trackUris.length / 100),
+            },
+            async () => {
+                // Spotify allows max 100 tracks per request
+                for (let i = 0; i < trackUris.length; i += 100) {
+                    const batch = trackUris.slice(i, i + 100);
+                    await retryOnRateLimit(() =>
+                        axios.post(
+                            `${SPOTIFY_API_BASE}/playlists/${playlistId}/tracks`,
+                            { uris: batch },
+                            {
+                                headers: {
+                                    Authorization: `Bearer ${accessToken}`,
+                                    'Content-Type': 'application/json',
+                                },
+                            }
+                        )
+                    );
+                }
             }
-        });
+        );
     }
 
     async clearPlaylistTracks(accessToken: string, playlistId: string): Promise<void> {
-        return withSpan('spotify.playlist.write', {
-            'spotify.playlist_id': playlistId,
-            'spotify.batch_count': 0,
-        }, async span => {
-            // Get current tracks
-            const response = await retryOnRateLimit(() => axios.get(`${SPOTIFY_API_BASE}/playlists/${playlistId}/tracks`, {
-                headers: { Authorization: `Bearer ${accessToken}` },
-                params: { fields: 'items(track(uri))' },
-            }));
+        return withSpan(
+            'spotify.playlist.write',
+            {
+                'spotify.playlist_id': playlistId,
+                'spotify.batch_count': 0,
+            },
+            async (span) => {
+                // Get current tracks
+                const response = await retryOnRateLimit(() =>
+                    axios.get(`${SPOTIFY_API_BASE}/playlists/${playlistId}/tracks`, {
+                        headers: { Authorization: `Bearer ${accessToken}` },
+                        params: { fields: 'items(track(uri))' },
+                    })
+                );
 
-            const trackUris = response.data.items
-                .filter((item: { track: { uri: string } | null }) => item.track)
-                .map((item: { track: { uri: string } }) => ({ uri: item.track.uri }));
-            span?.setAttribute('spotify.batch_count', Math.ceil(trackUris.length / 100));
+                const trackUris = response.data.items
+                    .filter((item: { track: { uri: string } | null }) => item.track)
+                    .map((item: { track: { uri: string } }) => ({ uri: item.track.uri }));
+                span?.setAttribute('spotify.batch_count', Math.ceil(trackUris.length / 100));
 
-            if (trackUris.length > 0) {
-                // Remove in batches of 100
-                for (let i = 0; i < trackUris.length; i += 100) {
-                    const batch = trackUris.slice(i, i + 100);
-                    await retryOnRateLimit(() => axios.delete(`${SPOTIFY_API_BASE}/playlists/${playlistId}/tracks`, {
-                        headers: {
-                            Authorization: `Bearer ${accessToken}`,
-                            'Content-Type': 'application/json',
-                        },
-                        data: { tracks: batch },
-                    }));
+                if (trackUris.length > 0) {
+                    // Remove in batches of 100
+                    for (let i = 0; i < trackUris.length; i += 100) {
+                        const batch = trackUris.slice(i, i + 100);
+                        await retryOnRateLimit(() =>
+                            axios.delete(`${SPOTIFY_API_BASE}/playlists/${playlistId}/tracks`, {
+                                headers: {
+                                    Authorization: `Bearer ${accessToken}`,
+                                    'Content-Type': 'application/json',
+                                },
+                                data: { tracks: batch },
+                            })
+                        );
+                    }
                 }
             }
-        });
+        );
     }
 
     async getPlaylistTracks(accessToken: string, playlistId: string): Promise<SpotifyTrack[]> {
@@ -352,10 +375,13 @@ export class SpotifyService {
         let url: string | null = `${SPOTIFY_API_BASE}/playlists/${playlistId}/tracks`;
 
         while (url) {
-            const response: { data: { items: { track: SpotifyTrack | null }[]; next: string | null } } = await retryOnRateLimit(() => axios.get(url!, {
-                headers: { Authorization: `Bearer ${accessToken}` },
-                params: { fields: 'items(track(id,uri,name,artists(name),album(name,images))),next' },
-            }));
+            const response: { data: { items: { track: SpotifyTrack | null }[]; next: string | null } } =
+                await retryOnRateLimit(() =>
+                    axios.get(url!, {
+                        headers: { Authorization: `Bearer ${accessToken}` },
+                        params: { fields: 'items(track(id,uri,name,artists(name),album(name,images))),next' },
+                    })
+                );
 
             for (const item of response.data.items) {
                 if (item.track) {
@@ -370,27 +396,28 @@ export class SpotifyService {
     }
 
     async followPlaylist(accessToken: string, playlistId: string): Promise<void> {
-        await retryOnRateLimit(() => axios.put(
-            `${SPOTIFY_API_BASE}/playlists/${playlistId}/followers`,
-            { public: false },
-            {
-                headers: {
-                    Authorization: `Bearer ${accessToken}`,
-                    'Content-Type': 'application/json',
-                },
-            }
-        ));
+        await retryOnRateLimit(() =>
+            axios.put(
+                `${SPOTIFY_API_BASE}/playlists/${playlistId}/followers`,
+                { public: false },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        'Content-Type': 'application/json',
+                    },
+                }
+            )
+        );
     }
 
     async unfollowPlaylist(accessToken: string, playlistId: string): Promise<void> {
-        await retryOnRateLimit(() => axios.delete(
-            `${SPOTIFY_API_BASE}/playlists/${playlistId}/followers`,
-            {
+        await retryOnRateLimit(() =>
+            axios.delete(`${SPOTIFY_API_BASE}/playlists/${playlistId}/followers`, {
                 headers: {
                     Authorization: `Bearer ${accessToken}`,
                 },
-            }
-        ));
+            })
+        );
     }
 }
 

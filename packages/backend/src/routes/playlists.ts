@@ -60,7 +60,6 @@ router.post('/', async (req: Request, res: Response) => {
         // Metrics & Logging
         metrics.playlistCreated.inc();
         logger.info({ playlistId: playlist.id, userId }, 'Playlist created');
-
     } catch (error) {
         logger.error({ err: error, userId: req.authUser?.id }, 'Create playlist error');
         res.status(500).json({ error: 'Failed to create playlist' });
@@ -85,21 +84,23 @@ router.get('/', async (req: Request, res: Response) => {
             [userId]
         );
 
-        res.json(result.rows.map(p => ({
-            id: p.id,
-            name: p.name,
-            description: p.description,
-            ownerId: p.owner_id,
-            ownerName: p.owner_name,
-            spotifyPlaylistId: p.spotify_playlist_id,
-            status: p.status,
-            autoUpdateEnabled: p.auto_update_enabled,
-            autoUpdateSortMode: p.auto_update_sort_mode,
-            lastAutoUpdatedAt: p.last_auto_updated_at,
-            lastAutoUpdateStatus: p.last_auto_update_status,
-            role: p.role,
-            createdAt: p.created_at,
-        })));
+        res.json(
+            result.rows.map((p) => ({
+                id: p.id,
+                name: p.name,
+                description: p.description,
+                ownerId: p.owner_id,
+                ownerName: p.owner_name,
+                spotifyPlaylistId: p.spotify_playlist_id,
+                status: p.status,
+                autoUpdateEnabled: p.auto_update_enabled,
+                autoUpdateSortMode: p.auto_update_sort_mode,
+                lastAutoUpdatedAt: p.last_auto_updated_at,
+                lastAutoUpdateStatus: p.last_auto_update_status,
+                role: p.role,
+                createdAt: p.created_at,
+            }))
+        );
     } catch (error) {
         logger.error({ err: error, userId: req.authUser?.id }, 'Get playlists error');
         res.status(500).json({ error: 'Failed to get playlists' });
@@ -169,14 +170,14 @@ router.get('/:id', async (req: Request, res: Response) => {
             lastAutoUpdateStatus: playlist.last_auto_update_status,
             createdAt: playlist.created_at,
             userRole: memberCheck.rows[0].role,
-            members: membersResult.rows.map(m => ({
+            members: membersResult.rows.map((m) => ({
                 id: m.id,
                 spotifyId: m.spotify_id,
                 displayName: m.display_name,
                 role: m.role,
                 tokenStatus: m.token_status,
             })),
-            pendingInvitations: invitationsResult.rows.map(i => ({
+            pendingInvitations: invitationsResult.rows.map((i) => ({
                 id: i.id,
                 userId: i.user_id,
                 displayName: i.display_name,
@@ -205,10 +206,7 @@ router.get('/:id/tracks', async (req: Request, res: Response) => {
         }
 
         // Get playlist
-        const playlistResult = await pool.query(
-            'SELECT spotify_playlist_id FROM playlists WHERE id = $1',
-            [id]
-        );
+        const playlistResult = await pool.query('SELECT spotify_playlist_id FROM playlists WHERE id = $1', [id]);
 
         if (playlistResult.rows.length === 0) {
             return res.status(404).json({ error: 'Playlist not found' });
@@ -241,10 +239,10 @@ router.get('/:id/tracks', async (req: Request, res: Response) => {
         const tracks = await spotifyService.getPlaylistTracks(accessToken, spotifyPlaylistId);
 
         res.json({
-            tracks: tracks.map(t => ({
+            tracks: tracks.map((t) => ({
                 id: t.id,
                 name: t.name,
-                artists: t.artists.map(a => a.name).join(', '),
+                artists: t.artists.map((a) => a.name).join(', '),
                 album: t.album.name,
                 albumImage: t.album.images[0]?.url || null,
             })),
@@ -270,10 +268,10 @@ router.patch('/:id/auto-update', async (req: Request, res: Response) => {
         }
 
         // Check if user is owner
-        const playlistResult = await pool.query(
-            'SELECT * FROM playlists WHERE id = $1 AND owner_id = $2',
-            [id, userId]
-        );
+        const playlistResult = await pool.query('SELECT * FROM playlists WHERE id = $1 AND owner_id = $2', [
+            id,
+            userId,
+        ]);
 
         if (playlistResult.rows.length === 0) {
             return res.status(403).json({ error: 'Only the owner can update automatic updates' });
@@ -308,59 +306,65 @@ router.patch('/:id/auto-update', async (req: Request, res: Response) => {
 });
 
 // Generate or regenerate the blended playlist on Spotify
-router.post('/:id/generate', rateLimit({ windowMs: 60_000, max: 6, keyPrefix: 'playlist-generate' }), async (req: Request, res: Response) => {
-    try {
-        const userId = req.authUser!.id;
-        const { id } = req.params;
-        const { sortMode = 'shuffle' } = req.body as { sortMode?: SortMode };
+router.post(
+    '/:id/generate',
+    rateLimit({ windowMs: 60_000, max: 6, keyPrefix: 'playlist-generate' }),
+    async (req: Request, res: Response) => {
+        try {
+            const userId = req.authUser!.id;
+            const { id } = req.params;
+            const { sortMode = 'shuffle' } = req.body as { sortMode?: SortMode };
 
-        if (sortMode !== 'shuffle' && sortMode !== 'smart') {
-            return res.status(400).json({ error: 'Invalid sort mode' });
+            if (sortMode !== 'shuffle' && sortMode !== 'smart') {
+                return res.status(400).json({ error: 'Invalid sort mode' });
+            }
+
+            // Check if user is owner
+            const playlistResult = await pool.query('SELECT * FROM playlists WHERE id = $1 AND owner_id = $2', [
+                id,
+                userId,
+            ]);
+
+            if (playlistResult.rows.length === 0) {
+                return res.status(403).json({ error: 'Only the owner can generate the playlist' });
+            }
+
+            const outcome = await generatePlaylist(Number(id), { sortMode, requestedBy: userId });
+
+            if (!outcome.ok) {
+                const errors = {
+                    'no-members': 'No members in playlist',
+                    'no-tokens': 'Could not get tracks from any member',
+                    'no-tracks': 'No tracks to add to playlist',
+                    'owner-token-unavailable': 'Owner access token not available',
+                } as const;
+                return res.status(400).json({ error: errors[outcome.reason], skippedMembers: outcome.skippedMembers });
+            }
+
+            res.json({
+                message: outcome.created ? 'Playlist generated successfully' : 'Playlist regenerated successfully',
+                spotifyPlaylistId: outcome.spotifyPlaylistId,
+                spotifyUrl: outcome.spotifyUrl,
+                trackCount: outcome.trackCount,
+                skippedMembers: outcome.skippedMembers,
+            });
+
+            // Metrics & Logging
+            metrics.blendExecuted.inc({ user_count: outcome.memberCount });
+            logger.info(
+                {
+                    playlistId: id,
+                    trackCount: outcome.trackCount,
+                    memberCount: outcome.memberCount,
+                },
+                'Playlist generated'
+            );
+        } catch (error) {
+            logger.error({ err: error, playlistId: req.params.id }, 'Generate playlist error');
+            res.status(500).json({ error: 'Failed to generate playlist' });
         }
-
-        // Check if user is owner
-        const playlistResult = await pool.query(
-            'SELECT * FROM playlists WHERE id = $1 AND owner_id = $2',
-            [id, userId]
-        );
-
-        if (playlistResult.rows.length === 0) {
-            return res.status(403).json({ error: 'Only the owner can generate the playlist' });
-        }
-
-        const outcome = await generatePlaylist(Number(id), { sortMode, requestedBy: userId });
-
-        if (!outcome.ok) {
-            const errors = {
-                'no-members': 'No members in playlist',
-                'no-tokens': 'Could not get tracks from any member',
-                'no-tracks': 'No tracks to add to playlist',
-                'owner-token-unavailable': 'Owner access token not available',
-            } as const;
-            return res.status(400).json({ error: errors[outcome.reason], skippedMembers: outcome.skippedMembers });
-        }
-
-        res.json({
-            message: outcome.created ? 'Playlist generated successfully' : 'Playlist regenerated successfully',
-            spotifyPlaylistId: outcome.spotifyPlaylistId,
-            spotifyUrl: outcome.spotifyUrl,
-            trackCount: outcome.trackCount,
-            skippedMembers: outcome.skippedMembers,
-        });
-
-        // Metrics & Logging
-        metrics.blendExecuted.inc({ user_count: outcome.memberCount });
-        logger.info({
-            playlistId: id,
-            trackCount: outcome.trackCount,
-            memberCount: outcome.memberCount
-        }, 'Playlist generated');
-
-    } catch (error) {
-        logger.error({ err: error, playlistId: req.params.id }, 'Generate playlist error');
-        res.status(500).json({ error: 'Failed to generate playlist' });
     }
-});
+);
 
 // Delete playlist
 router.delete('/:id', async (req: Request, res: Response) => {
@@ -370,10 +374,10 @@ router.delete('/:id', async (req: Request, res: Response) => {
         const deleteFromSpotify = req.query.deleteFromSpotify === 'true';
 
         // Check if user is owner
-        const playlistResult = await pool.query(
-            'SELECT * FROM playlists WHERE id = $1 AND owner_id = $2',
-            [id, userId]
-        );
+        const playlistResult = await pool.query('SELECT * FROM playlists WHERE id = $1 AND owner_id = $2', [
+            id,
+            userId,
+        ]);
 
         if (playlistResult.rows.length === 0) {
             return res.status(403).json({ error: 'Only the owner can delete the playlist' });

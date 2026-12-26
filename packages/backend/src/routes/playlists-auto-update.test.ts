@@ -67,7 +67,7 @@ async function request(method: string, path: string, body?: unknown): Promise<{ 
         return { status: response.status, body: await response.json() };
     } finally {
         await new Promise<void>((resolve, reject) => {
-            server.close(error => error ? reject(error) : resolve());
+            server.close((error) => (error ? reject(error) : resolve()));
         });
     }
 }
@@ -85,10 +85,7 @@ describe('playlist automatic update routes', () => {
             status: 403,
             body: { error: 'Only the owner can update automatic updates' },
         });
-        expect(mocks.query).toHaveBeenCalledWith(
-            'SELECT * FROM playlists WHERE id = $1 AND owner_id = $2',
-            ['12', 1]
-        );
+        expect(mocks.query).toHaveBeenCalledWith('SELECT * FROM playlists WHERE id = $1 AND owner_id = $2', ['12', 1]);
     });
 
     it('rejects a missing or non-boolean enabled value before querying the database', async () => {
@@ -108,10 +105,12 @@ describe('playlist automatic update routes', () => {
     });
 
     it('rejects an invalid sort mode before querying the database', async () => {
-        await expect(request('PATCH', '/api/playlists/12/auto-update', {
-            enabled: true,
-            sortMode: 'alphabetical',
-        })).resolves.toEqual({
+        await expect(
+            request('PATCH', '/api/playlists/12/auto-update', {
+                enabled: true,
+                sortMode: 'alphabetical',
+            })
+        ).resolves.toEqual({
             status: 400,
             body: { error: 'Invalid sort mode' },
         });
@@ -129,21 +128,23 @@ describe('playlist automatic update routes', () => {
     });
 
     it('updates settings for the owner and returns the persisted values', async () => {
-        mocks.query
-            .mockResolvedValueOnce({ rows: [{ id: 12, status: 'generated' }] })
-            .mockResolvedValueOnce({
-                rows: [{
+        mocks.query.mockResolvedValueOnce({ rows: [{ id: 12, status: 'generated' }] }).mockResolvedValueOnce({
+            rows: [
+                {
                     auto_update_enabled: true,
                     auto_update_sort_mode: 'smart',
                     last_auto_updated_at: null,
                     last_auto_update_status: null,
-                }],
-            });
+                },
+            ],
+        });
 
-        await expect(request('PATCH', '/api/playlists/12/auto-update', {
-            enabled: true,
-            sortMode: 'smart',
-        })).resolves.toEqual({
+        await expect(
+            request('PATCH', '/api/playlists/12/auto-update', {
+                enabled: true,
+                sortMode: 'smart',
+            })
+        ).resolves.toEqual({
             status: 200,
             body: {
                 autoUpdateEnabled: true,
@@ -156,39 +157,8 @@ describe('playlist automatic update routes', () => {
 
     it('includes automatic update state in playlist lists', async () => {
         mocks.query.mockResolvedValueOnce({
-            rows: [{
-                id: 12,
-                name: 'My ReBlend',
-                description: 'A blended playlist',
-                owner_id: 1,
-                owner_name: 'Owner',
-                spotify_playlist_id: 'spotify-playlist',
-                status: 'generated',
-                auto_update_enabled: true,
-                auto_update_sort_mode: 'shuffle',
-                last_auto_updated_at: '2026-08-15T00:00:00.000Z',
-                last_auto_update_status: 'success',
-                role: 'owner',
-                created_at: '2026-08-01T00:00:00.000Z',
-            }],
-        });
-
-        await expect(request('GET', '/api/playlists')).resolves.toEqual({
-            status: 200,
-            body: [expect.objectContaining({
-                autoUpdateEnabled: true,
-                autoUpdateSortMode: 'shuffle',
-                lastAutoUpdatedAt: '2026-08-15T00:00:00.000Z',
-                lastAutoUpdateStatus: 'success',
-            })],
-        });
-    });
-
-    it('includes automatic update state in playlist details', async () => {
-        mocks.query
-            .mockResolvedValueOnce({ rows: [{ role: 'owner' }] })
-            .mockResolvedValueOnce({
-                rows: [{
+            rows: [
+                {
                     id: 12,
                     name: 'My ReBlend',
                     description: 'A blended playlist',
@@ -197,11 +167,48 @@ describe('playlist automatic update routes', () => {
                     spotify_playlist_id: 'spotify-playlist',
                     status: 'generated',
                     auto_update_enabled: true,
-                    auto_update_sort_mode: 'smart',
+                    auto_update_sort_mode: 'shuffle',
                     last_auto_updated_at: '2026-08-15T00:00:00.000Z',
-                    last_auto_update_status: 'partial',
+                    last_auto_update_status: 'success',
+                    role: 'owner',
                     created_at: '2026-08-01T00:00:00.000Z',
-                }],
+                },
+            ],
+        });
+
+        await expect(request('GET', '/api/playlists')).resolves.toEqual({
+            status: 200,
+            body: [
+                expect.objectContaining({
+                    autoUpdateEnabled: true,
+                    autoUpdateSortMode: 'shuffle',
+                    lastAutoUpdatedAt: '2026-08-15T00:00:00.000Z',
+                    lastAutoUpdateStatus: 'success',
+                }),
+            ],
+        });
+    });
+
+    it('includes automatic update state in playlist details', async () => {
+        mocks.query
+            .mockResolvedValueOnce({ rows: [{ role: 'owner' }] })
+            .mockResolvedValueOnce({
+                rows: [
+                    {
+                        id: 12,
+                        name: 'My ReBlend',
+                        description: 'A blended playlist',
+                        owner_id: 1,
+                        owner_name: 'Owner',
+                        spotify_playlist_id: 'spotify-playlist',
+                        status: 'generated',
+                        auto_update_enabled: true,
+                        auto_update_sort_mode: 'smart',
+                        last_auto_updated_at: '2026-08-15T00:00:00.000Z',
+                        last_auto_update_status: 'partial',
+                        created_at: '2026-08-01T00:00:00.000Z',
+                    },
+                ],
             })
             .mockResolvedValueOnce({ rows: [] })
             .mockResolvedValueOnce({ rows: [] });

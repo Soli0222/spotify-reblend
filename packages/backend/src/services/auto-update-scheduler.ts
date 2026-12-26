@@ -26,7 +26,7 @@ type AutoUpdatePlaylist = {
 };
 
 function sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function isValidTimezone(timezone: string): boolean {
@@ -108,7 +108,10 @@ async function updatePlaylist(jobId: string, playlist: AutoUpdatePlaylist): Prom
             if (!outcome.ok) {
                 await recordResult(playlist.id, 'failed', `Generation could not complete: ${outcome.reason}`);
                 metrics.autoUpdateRuns.inc({ result: 'failed' });
-                logger.warn({ jobId, playlistId: playlist.id, trackCount, durationMs: Date.now() - startedAt }, 'Automatic playlist update failed');
+                logger.warn(
+                    { jobId, playlistId: playlist.id, trackCount, durationMs: Date.now() - startedAt },
+                    'Automatic playlist update failed'
+                );
                 return;
             }
 
@@ -120,17 +123,26 @@ async function updatePlaylist(jobId: string, playlist: AutoUpdatePlaylist): Prom
             if (status === 'success') {
                 metrics.autoUpdateLastSuccessTimestamp.set(Date.now() / 1000);
             }
-            logger.info({ jobId, playlistId: playlist.id, trackCount, durationMs: Date.now() - startedAt }, 'Automatic playlist update completed');
+            logger.info(
+                { jobId, playlistId: playlist.id, trackCount, durationMs: Date.now() - startedAt },
+                'Automatic playlist update completed'
+            );
         } catch (error) {
             recordSpanError(error);
             try {
                 await recordResult(playlist.id, 'failed', 'Automatic update failed');
             } catch (recordError) {
                 recordSpanError(recordError);
-                logger.error({ err: recordError, jobId, playlistId: playlist.id }, 'Failed to record automatic update result');
+                logger.error(
+                    { err: recordError, jobId, playlistId: playlist.id },
+                    'Failed to record automatic update result'
+                );
             }
             metrics.autoUpdateRuns.inc({ result: 'failed' });
-            logger.error({ err: error, jobId, playlistId: playlist.id, trackCount, durationMs: Date.now() - startedAt }, 'Automatic playlist update failed');
+            logger.error(
+                { err: error, jobId, playlistId: playlist.id, trackCount, durationMs: Date.now() - startedAt },
+                'Automatic playlist update failed'
+            );
         } finally {
             metrics.autoUpdateDuration.observe((Date.now() - startedAt) / 1000);
         }
@@ -138,13 +150,15 @@ async function updatePlaylist(jobId: string, playlist: AutoUpdatePlaylist): Prom
 }
 
 export async function runAutoUpdateJob(config: AutoUpdateConfig = getAutoUpdateConfig()): Promise<void> {
-    return withSpan('auto_update.run', { 'job.playlist_count': 0 }, async span => {
+    return withSpan('auto_update.run', { 'job.playlist_count': 0 }, async (span) => {
         const jobId = randomUUID();
         const lockClient = await pool.connect();
         let lockAcquired = false;
 
         try {
-            const lockResult = await lockClient.query('SELECT pg_try_advisory_lock($1) AS locked', [AUTO_UPDATE_LOCK_KEY]);
+            const lockResult = await lockClient.query('SELECT pg_try_advisory_lock($1) AS locked', [
+                AUTO_UPDATE_LOCK_KEY,
+            ]);
             lockAcquired = lockResult.rows[0]?.locked === true;
             if (!lockAcquired) {
                 metrics.autoUpdateRuns.inc({ result: 'skipped' });
@@ -152,13 +166,13 @@ export async function runAutoUpdateJob(config: AutoUpdateConfig = getAutoUpdateC
                 return;
             }
 
-        const playlistsResult = await lockClient.query<AutoUpdatePlaylist>(
-            `SELECT id, auto_update_sort_mode
+            const playlistsResult = await lockClient.query<AutoUpdatePlaylist>(
+                `SELECT id, auto_update_sort_mode
              FROM playlists
              WHERE auto_update_enabled = true
                AND spotify_playlist_id IS NOT NULL
              ORDER BY id ASC`
-        );
+            );
             const playlists = playlistsResult.rows;
             span?.setAttribute('job.playlist_count', playlists.length);
             if (playlists.length === 0) {
@@ -201,11 +215,18 @@ export function startAutoUpdateScheduler(): ScheduledTask | undefined {
         return undefined;
     }
 
-    const task = cron.schedule(config.cronExpression, () => {
-        void runAutoUpdateJob(config).catch(error => {
-            logger.error({ err: error }, 'Automatic update job failed before processing playlists');
-        });
-    }, { timezone: config.timezone });
-    logger.info({ cronExpression: config.cronExpression, timezone: config.timezone, concurrency: config.concurrency }, 'Automatic update scheduler started');
+    const task = cron.schedule(
+        config.cronExpression,
+        () => {
+            void runAutoUpdateJob(config).catch((error) => {
+                logger.error({ err: error }, 'Automatic update job failed before processing playlists');
+            });
+        },
+        { timezone: config.timezone }
+    );
+    logger.info(
+        { cronExpression: config.cronExpression, timezone: config.timezone, concurrency: config.concurrency },
+        'Automatic update scheduler started'
+    );
     return task;
 }

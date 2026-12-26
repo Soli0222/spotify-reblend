@@ -11,9 +11,10 @@ function getEncryptionKey(): Buffer | null {
         return null;
     }
 
-    const key = rawKey.length === 64 && /^[0-9a-f]+$/i.test(rawKey)
-        ? Buffer.from(rawKey, 'hex')
-        : crypto.createHash('sha256').update(rawKey).digest();
+    const key =
+        rawKey.length === 64 && /^[0-9a-f]+$/i.test(rawKey)
+            ? Buffer.from(rawKey, 'hex')
+            : crypto.createHash('sha256').update(rawKey).digest();
 
     if (key.length !== 32) {
         throw new Error('TOKEN_ENCRYPTION_KEY must resolve to 32 bytes');

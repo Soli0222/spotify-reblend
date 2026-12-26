@@ -107,7 +107,10 @@ beforeEach(() => {
     vi.spyOn(axios, 'get').mockResolvedValue({ data: { items: [track] } });
     vi.spyOn(axios, 'post').mockImplementation(async (url: string) => ({
         data: url.includes('/users/')
-            ? { id: 'new-spotify-playlist', external_urls: { spotify: 'https://open.spotify.com/playlist/new-spotify-playlist' } }
+            ? {
+                  id: 'new-spotify-playlist',
+                  external_urls: { spotify: 'https://open.spotify.com/playlist/new-spotify-playlist' },
+              }
             : {},
     }));
 });
@@ -117,7 +120,7 @@ afterEach(() => {
 });
 
 async function finishedSpans() {
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 50));
     return exporter.getFinishedSpans();
 }
 
@@ -128,7 +131,7 @@ async function postGenerate(): Promise<globalThis.Response> {
     const server = app.listen(0, '127.0.0.1');
 
     try {
-        await new Promise<void>(resolve => server.once('listening', resolve));
+        await new Promise<void>((resolve) => server.once('listening', resolve));
         const { port } = server.address() as AddressInfo;
         return await fetch(`http://127.0.0.1:${port}/api/playlists/12/generate`, {
             method: 'POST',
@@ -137,7 +140,7 @@ async function postGenerate(): Promise<globalThis.Response> {
         });
     } finally {
         await new Promise<void>((resolve, reject) => {
-            server.close(error => error ? reject(error) : resolve());
+            server.close((error) => (error ? reject(error) : resolve()));
         });
     }
 }
@@ -148,7 +151,7 @@ describe('playlist generation tracing', () => {
 
         expect(response.status).toBe(200);
         const spans = await finishedSpans();
-        const generation = spans.find(span => span.name === 'playlist.generate');
+        const generation = spans.find((span) => span.name === 'playlist.generate');
         expect(generation).toBeDefined();
         expect(generation?.attributes).toMatchObject({
             'playlist.id': 12,
@@ -159,28 +162,28 @@ describe('playlist generation tracing', () => {
         });
 
         for (const spanName of ['spotify.top_tracks', 'tracks.filter', 'blend.tracks', 'spotify.playlist.write']) {
-            const child = spans.find(span => span.name === spanName);
+            const child = spans.find((span) => span.name === spanName);
             expect(child).toBeDefined();
             expect(child?.parentSpanContext?.spanId).toBe(generation?.spanContext().spanId);
         }
 
-        expect(spans.find(span => span.name === 'spotify.top_tracks')?.attributes).toMatchObject({
+        expect(spans.find((span) => span.name === 'spotify.top_tracks')?.attributes).toMatchObject({
             'spotify.user_id': 1,
             'spotify.track_count': 1,
         });
-        expect(spans.find(span => span.name === 'tracks.filter')?.attributes).toMatchObject({
+        expect(spans.find((span) => span.name === 'tracks.filter')?.attributes).toMatchObject({
             'filter.input_count': 1,
             'filter.filtered_by_name': 0,
             'filter.filtered_by_duration': 0,
             'filter.output_count': 1,
         });
-        expect(spans.find(span => span.name === 'blend.tracks')?.attributes).toMatchObject({
+        expect(spans.find((span) => span.name === 'blend.tracks')?.attributes).toMatchObject({
             'blend.user_count': 1,
             'blend.sort_mode': 'shuffle',
             'blend.total_tracks': 100,
         });
 
-        const serializedAttributes = JSON.stringify(spans.map(span => span.attributes));
+        const serializedAttributes = JSON.stringify(spans.map((span) => span.attributes));
         expect(serializedAttributes).not.toContain('owner-access-token');
         expect(serializedAttributes).not.toContain('owner-refresh-token');
         expect(serializedAttributes).not.toContain('owner@example.com');
@@ -195,9 +198,9 @@ describe('playlist generation tracing', () => {
         expect(response.status).toBe(400);
         const spans = await finishedSpans();
         for (const spanName of ['spotify.top_tracks', 'playlist.generate']) {
-            const span = spans.find(candidate => candidate.name === spanName);
+            const span = spans.find((candidate) => candidate.name === spanName);
             expect(span?.status.code).toBe(2);
-            expect(span?.events.some(event => event.name === 'exception')).toBe(true);
+            expect(span?.events.some((event) => event.name === 'exception')).toBe(true);
         }
     });
 });
