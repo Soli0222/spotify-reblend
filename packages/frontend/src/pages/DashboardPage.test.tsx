@@ -43,7 +43,9 @@ describe('DashboardPage Spotify connection warning', () => {
             </MemoryRouter>
         );
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('Spotifyとの連携が切れています。再ログインしてください');
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Spotifyとの連携が切れています。再ログインしてください'
+        );
         fireEvent.click(screen.getByRole('button', { name: 'Spotifyで再ログイン' }));
         expect(apiMocks.login).toHaveBeenCalledOnce();
     });

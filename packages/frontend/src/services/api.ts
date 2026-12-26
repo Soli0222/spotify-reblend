@@ -11,7 +11,7 @@ const api = axios.create({
     },
 });
 
-export type TokenStatus = 'active' | 'invalid';
+type TokenStatus = 'active' | 'invalid';
 
 export interface User {
     id: number;
@@ -39,11 +39,9 @@ export const authApi = {
             expiresAt: string;
         }>('/api/auth/callback', { code, state }),
 
-    refresh: () =>
-        api.post<{ expiresAt: string }>('/api/auth/refresh'),
+    refresh: () => api.post<{ expiresAt: string }>('/api/auth/refresh'),
 
-    getMe: () =>
-        api.get<User>('/api/auth/me'),
+    getMe: () => api.get<User>('/api/auth/me'),
 
     logout: () => api.post<{ message: string }>('/api/auth/logout'),
 
@@ -97,15 +95,13 @@ export interface PlaylistTrack {
 export type SortMode = 'shuffle' | 'smart';
 
 export const playlistApi = {
-    create: (name: string, description: string) =>
-        api.post<Playlist>('/api/playlists', { name, description }),
+    create: (name: string, description: string) => api.post<Playlist>('/api/playlists', { name, description }),
 
     list: () => api.get<Playlist[]>('/api/playlists'),
 
     get: (id: number) => api.get<PlaylistDetail>(`/api/playlists/${id}`),
 
-    getTracks: (id: number) =>
-        api.get<{ tracks: PlaylistTrack[] }>(`/api/playlists/${id}/tracks`),
+    getTracks: (id: number) => api.get<{ tracks: PlaylistTrack[] }>(`/api/playlists/${id}/tracks`),
 
     generate: (id: number, sortMode: SortMode = 'shuffle') =>
         api.post<{
@@ -144,11 +140,7 @@ export const invitationApi = {
 
     list: () => api.get<Invitation[]>('/api/invitations'),
 
-    accept: (id: number) =>
-        api.post<{ message: string; playlistId: number }>(`/api/invitations/${id}/accept`),
+    accept: (id: number) => api.post<{ message: string; playlistId: number }>(`/api/invitations/${id}/accept`),
 
-    decline: (id: number) =>
-        api.post<{ message: string }>(`/api/invitations/${id}/decline`),
+    decline: (id: number) => api.post<{ message: string }>(`/api/invitations/${id}/decline`),
 };
-
-export default api;

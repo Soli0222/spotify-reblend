@@ -38,7 +38,14 @@ export default function CreatePlaylistPage() {
                 <div className="create-playlist-content animate-slideUp">
                     <div className="page-header">
                         <Link to="/dashboard" className="back-link">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                            >
                                 <path d="M19 12H5M12 19l-7-7 7-7" />
                             </svg>
                             戻る
@@ -48,7 +55,9 @@ export default function CreatePlaylistPage() {
 
                     <form onSubmit={handleSubmit} className="create-form card">
                         <div className="form-group">
-                            <label htmlFor="name" className="form-label">プレイリスト名 *</label>
+                            <label htmlFor="name" className="form-label">
+                                プレイリスト名 *
+                            </label>
                             <input
                                 type="text"
                                 id="name"
@@ -62,7 +71,9 @@ export default function CreatePlaylistPage() {
                         </div>
 
                         <div className="form-group">
-                            <label htmlFor="description" className="form-label">説明（任意）</label>
+                            <label htmlFor="description" className="form-label">
+                                説明（任意）
+                            </label>
                             <textarea
                                 id="description"
                                 className="input textarea"
@@ -74,21 +85,13 @@ export default function CreatePlaylistPage() {
                             />
                         </div>
 
-                        {error && (
-                            <div className="form-error">
-                                {error}
-                            </div>
-                        )}
+                        {error && <div className="form-error">{error}</div>}
 
                         <div className="form-actions">
                             <Link to="/dashboard" className="btn btn-ghost">
                                 キャンセル
                             </Link>
-                            <button
-                                type="submit"
-                                className="btn btn-primary"
-                                disabled={isSubmitting || !name.trim()}
-                            >
+                            <button type="submit" className="btn btn-primary" disabled={isSubmitting || !name.trim()}>
                                 {isSubmitting ? '作成中...' : '作成する'}
                             </button>
                         </div>

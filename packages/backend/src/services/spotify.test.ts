@@ -45,7 +45,8 @@ afterEach(() => {
 describe('Spotify API rate limits', () => {
     it('waits for an acceptable Retry-After delay and retries once', async () => {
         vi.useFakeTimers();
-        const get = vi.spyOn(axios, 'get')
+        const get = vi
+            .spyOn(axios, 'get')
             .mockRejectedValueOnce({
                 isAxiosError: true,
                 response: { status: 429, headers: { 'retry-after': '1' } },
@@ -101,11 +102,7 @@ describe('filterInstrumentalTracks', () => {
     });
 
     it('should filter tracks with "inst" suffix', () => {
-        const tracks = [
-            createMockTrack('Normal Song'),
-            createMockTrack('Song (inst)'),
-            createMockTrack('Song [Inst]'),
-        ];
+        const tracks = [createMockTrack('Normal Song'), createMockTrack('Song (inst)'), createMockTrack('Song [Inst]')];
 
         const result = spotifyService.filterInstrumentalTracks(tracks);
         expect(result).toHaveLength(1);
@@ -151,10 +148,7 @@ describe('filterInstrumentalTracks', () => {
     });
 
     it('should filter backing tracks', () => {
-        const tracks = [
-            createMockTrack('Normal Song'),
-            createMockTrack('Song - Backing Track'),
-        ];
+        const tracks = [createMockTrack('Normal Song'), createMockTrack('Song - Backing Track')];
 
         const result = spotifyService.filterInstrumentalTracks(tracks);
         expect(result).toHaveLength(1);
@@ -162,11 +156,7 @@ describe('filterInstrumentalTracks', () => {
     });
 
     it('should keep all tracks if none are instrumental', () => {
-        const tracks = [
-            createMockTrack('Great Song'),
-            createMockTrack('Another Banger'),
-            createMockTrack('Love Song'),
-        ];
+        const tracks = [createMockTrack('Great Song'), createMockTrack('Another Banger'), createMockTrack('Love Song')];
 
         const result = spotifyService.filterInstrumentalTracks(tracks);
         expect(result).toHaveLength(3);
@@ -197,16 +187,18 @@ describe('filterInstrumentalTracks', () => {
         ['overture', /\boverture\b/i, 'Overture', 'Overturn'],
         ['Japanese overture', /序曲/i, '序曲', '前奏曲'],
     ])('filters %s titles without matching its counterexample', (_description, pattern, excludedName, keptName) => {
-        expect(INSTRUMENTAL_TRACK_NAME_PATTERNS.some(candidate => (
-            candidate.source === pattern.source && candidate.flags === pattern.flags
-        ))).toBe(true);
+        expect(
+            INSTRUMENTAL_TRACK_NAME_PATTERNS.some(
+                (candidate) => candidate.source === pattern.source && candidate.flags === pattern.flags
+            )
+        ).toBe(true);
 
         const result = spotifyService.filterInstrumentalTracks([
             createMockTrack(excludedName),
             createMockTrack(keptName),
         ]);
 
-        expect(result.map(track => track.name)).toEqual([keptName]);
+        expect(result.map((track) => track.name)).toEqual([keptName]);
     });
 
     it('normalizes full-width punctuation before matching name patterns', () => {
@@ -218,26 +210,25 @@ describe('filterInstrumentalTracks', () => {
             createMockTrack('Introduction〜'),
         ]);
 
-        expect(result.map(track => track.name)).toEqual(['Introduction〜']);
+        expect(result.map((track) => track.name)).toEqual(['Introduction〜']);
     });
 
     it('logs each excluded track name at debug level', () => {
         spotifyService.filterInstrumentalTracks([createMockTrack('Album Interlude')]);
 
-        expect(mocks.loggerDebug).toHaveBeenCalledWith({
-            trackName: 'Album Interlude',
-            pattern: '\\binterlude\\b',
-        }, 'Excluded instrumental track by name pattern');
+        expect(mocks.loggerDebug).toHaveBeenCalledWith(
+            {
+                trackName: 'Album Interlude',
+                pattern: '\\binterlude\\b',
+            },
+            'Excluded instrumental track by name pattern'
+        );
     });
 
-    it.each([
-        'SE TE NOTA',
-        'ASI SE BAILA',
-        'NO SE VA',
-    ])('keeps all-caps regular track "%s"', trackName => {
+    it.each(['SE TE NOTA', 'ASI SE BAILA', 'NO SE VA'])('keeps all-caps regular track "%s"', (trackName) => {
         const result = spotifyService.filterInstrumentalTracks([createMockTrack(trackName)]);
 
-        expect(result.map(track => track.name)).toEqual([trackName]);
+        expect(result.map((track) => track.name)).toEqual([trackName]);
     });
 });
 
@@ -272,31 +263,31 @@ describe('isRefreshTokenPermanentlyInvalid', () => {
 
 describe('filterTracks', () => {
     it('keeps tracks exactly at or above the minimum duration', () => {
-        const result = spotifyService.filterTracks([
-            createMockTrack('At threshold', 90000),
-            createMockTrack('Above threshold', 90001),
-        ], { minDurationMs: 90000 });
+        const result = spotifyService.filterTracks(
+            [createMockTrack('At threshold', 90000), createMockTrack('Above threshold', 90001)],
+            { minDurationMs: 90000 }
+        );
 
-        expect(result.tracks.map(track => track.name)).toEqual(['At threshold', 'Above threshold']);
+        expect(result.tracks.map((track) => track.name)).toEqual(['At threshold', 'Above threshold']);
         expect(result.filteredByDuration).toBe(0);
     });
 
     it('filters tracks below the minimum duration', () => {
-        const result = spotifyService.filterTracks([
-            createMockTrack('Short track', 89999),
-            createMockTrack('Full song', 90001),
-        ], { minDurationMs: 90000 });
+        const result = spotifyService.filterTracks(
+            [createMockTrack('Short track', 89999), createMockTrack('Full song', 90001)],
+            { minDurationMs: 90000 }
+        );
 
-        expect(result.tracks.map(track => track.name)).toEqual(['Full song']);
+        expect(result.tracks.map((track) => track.name)).toEqual(['Full song']);
         expect(result.filteredByDuration).toBe(1);
     });
 
     it('keeps tracks with no duration to avoid dropping incomplete Spotify data', () => {
-        const result = spotifyService.filterTracks([
-            createMockTrack('Track without duration'),
-        ], { minDurationMs: 90000 });
+        const result = spotifyService.filterTracks([createMockTrack('Track without duration')], {
+            minDurationMs: 90000,
+        });
 
-        expect(result.tracks.map(track => track.name)).toEqual(['Track without duration']);
+        expect(result.tracks.map((track) => track.name)).toEqual(['Track without duration']);
         expect(result.filteredByDuration).toBe(0);
     });
 
@@ -329,14 +320,14 @@ describe('filterTracks', () => {
 
         const result = spotifyService.filterTracks([createMockTrack('Short track', 1)]);
 
-        expect(result.tracks.map(track => track.name)).toEqual(['Short track']);
+        expect(result.tracks.map((track) => track.name)).toEqual(['Short track']);
         expect(result.filteredByDuration).toBe(0);
     });
 
     it('reports tracks matching both filters as name exclusions', () => {
-        const result = spotifyService.filterTracks([
-            createMockTrack('Short Song (Instrumental)', 1),
-        ], { minDurationMs: 90000 });
+        const result = spotifyService.filterTracks([createMockTrack('Short Song (Instrumental)', 1)], {
+            minDurationMs: 90000,
+        });
 
         expect(result.tracks).toHaveLength(0);
         expect(result.filteredByName).toBe(1);
@@ -344,9 +335,7 @@ describe('filterTracks', () => {
     });
 
     it('counts tracks matching the added name patterns as name exclusions', () => {
-        const result = spotifyService.filterTracks([
-            createMockTrack('Overture', 120000),
-        ], { minDurationMs: 90000 });
+        const result = spotifyService.filterTracks([createMockTrack('Overture', 120000)], { minDurationMs: 90000 });
 
         expect(result.tracks).toHaveLength(0);
         expect(result.filteredByName).toBe(1);

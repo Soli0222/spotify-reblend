@@ -131,13 +131,17 @@ describe('PlaylistDetailPage', () => {
         apiMocks.user = { ...apiMocks.user, tokenStatus: 'invalid' };
         apiMocks.get.mockResolvedValue({
             data: createPlaylist({
-                members: [{ id: 1, spotifyId: 'owner', displayName: 'オーナー', role: 'owner', tokenStatus: 'invalid' }],
+                members: [
+                    { id: 1, spotifyId: 'owner', displayName: 'オーナー', role: 'owner', tokenStatus: 'invalid' },
+                ],
             }),
         });
 
         renderPage();
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('Spotifyとの連携が切れています。再ログインしてください');
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Spotifyとの連携が切れています。再ログインしてください'
+        );
         fireEvent.click(screen.getByRole('button', { name: 'Spotifyで再ログイン' }));
         expect(apiMocks.login).toHaveBeenCalledOnce();
     });

@@ -124,7 +124,7 @@ async function postGenerate(): Promise<{ status: number; body: unknown }> {
         return { status: response.status, body: await response.json() };
     } finally {
         await new Promise<void>((resolve, reject) => {
-            server.close(error => error ? reject(error) : resolve());
+            server.close((error) => (error ? reject(error) : resolve()));
         });
     }
 }
@@ -163,11 +163,9 @@ describe('generatePlaylist', () => {
             'My ReBlend',
             'A blended playlist'
         );
-        expect(mocks.addTracksToPlaylist).toHaveBeenCalledWith(
-            'owner-access-token',
-            'new-spotify-playlist',
-            ['spotify:track:track-1']
-        );
+        expect(mocks.addTracksToPlaylist).toHaveBeenCalledWith('owner-access-token', 'new-spotify-playlist', [
+            'spotify:track:track-1',
+        ]);
     });
 
     it('replaces an existing Spotify playlist and reports it as regenerated', async () => {
@@ -185,11 +183,9 @@ describe('generatePlaylist', () => {
             created: false,
         });
         expect(mocks.clearPlaylistTracks).toHaveBeenCalledWith('owner-access-token', 'existing-spotify-playlist');
-        expect(mocks.addTracksToPlaylist).toHaveBeenCalledWith(
-            'owner-access-token',
-            'existing-spotify-playlist',
-            ['spotify:track:track-1']
-        );
+        expect(mocks.addTracksToPlaylist).toHaveBeenCalledWith('owner-access-token', 'existing-spotify-playlist', [
+            'spotify:track:track-1',
+        ]);
         expect(mocks.createPlaylist).not.toHaveBeenCalled();
     });
 
@@ -203,7 +199,9 @@ describe('generatePlaylist', () => {
         mocks.query
             .mockResolvedValueOnce({ rows: [playlist(null)] })
             .mockResolvedValueOnce({ rows: [{ ...member, access_token: null }, otherMember] })
-            .mockResolvedValueOnce({ rows: [{ spotify_id: 'owner-spotify-id', access_token: 'stored-owner-access-token' }] })
+            .mockResolvedValueOnce({
+                rows: [{ spotify_id: 'owner-spotify-id', access_token: 'stored-owner-access-token' }],
+            })
             .mockResolvedValue({ rows: [] });
         mocks.createPlaylist.mockResolvedValue({
             id: 'new-spotify-playlist',
@@ -235,7 +233,9 @@ describe('generatePlaylist', () => {
             .mockResolvedValueOnce({ rows: [playlist(null)] })
             .mockResolvedValueOnce({ rows: [playlist(null)] })
             .mockResolvedValueOnce({ rows: [{ ...member, access_token: null }, otherMember] })
-            .mockResolvedValueOnce({ rows: [{ spotify_id: 'owner-spotify-id', access_token: 'stored-owner-access-token' }] })
+            .mockResolvedValueOnce({
+                rows: [{ spotify_id: 'owner-spotify-id', access_token: 'stored-owner-access-token' }],
+            })
             .mockResolvedValue({ rows: [] });
         mocks.createPlaylist.mockResolvedValue({
             id: 'new-spotify-playlist',
@@ -343,9 +343,7 @@ describe('generatePlaylist', () => {
             .mockResolvedValueOnce({ rows: [playlist('existing-spotify-playlist')] })
             .mockResolvedValueOnce({ rows: [member, failedMember] })
             .mockResolvedValueOnce({ rows: [{ spotify_id: 'owner-spotify-id', access_token: 'owner-access-token' }] });
-        mocks.getTopTracks
-            .mockResolvedValueOnce([track])
-            .mockRejectedValueOnce(new Error('Spotify unavailable'));
+        mocks.getTopTracks.mockResolvedValueOnce([track]).mockRejectedValueOnce(new Error('Spotify unavailable'));
 
         await expect(generatePlaylist(12, { sortMode: 'shuffle' })).resolves.toMatchObject({
             ok: true,
@@ -373,9 +371,11 @@ describe('generatePlaylist', () => {
             skippedMembers: [{ id: 2, displayName: 'Member with temporary token failure', reason: 'no-tracks' }],
         });
         expect(mocks.isRefreshTokenPermanentlyInvalid).toHaveBeenCalledOnce();
-        expect(mocks.query.mock.calls.some(([sql]) => (
-            typeof sql === 'string' && sql.includes("SET token_status = 'invalid'")
-        ))).toBe(false);
+        expect(
+            mocks.query.mock.calls.some(
+                ([sql]) => typeof sql === 'string' && sql.includes("SET token_status = 'invalid'")
+            )
+        ).toBe(false);
     });
 
     it('throws a descriptive error when the playlist does not exist', async () => {
@@ -386,9 +386,7 @@ describe('generatePlaylist', () => {
     });
 
     it('keeps the existing 500 response when the playlist disappears after route authorization', async () => {
-        mocks.query
-            .mockResolvedValueOnce({ rows: [playlist(null)] })
-            .mockResolvedValueOnce({ rows: [] });
+        mocks.query.mockResolvedValueOnce({ rows: [playlist(null)] }).mockResolvedValueOnce({ rows: [] });
 
         await expect(postGenerate()).resolves.toEqual({
             status: 500,
@@ -397,9 +395,7 @@ describe('generatePlaylist', () => {
     });
 
     it('returns no-members when the playlist has no members', async () => {
-        mocks.query
-            .mockResolvedValueOnce({ rows: [playlist(null)] })
-            .mockResolvedValueOnce({ rows: [] });
+        mocks.query.mockResolvedValueOnce({ rows: [playlist(null)] }).mockResolvedValueOnce({ rows: [] });
 
         await expect(generatePlaylist(12, { sortMode: 'shuffle' })).resolves.toEqual({
             ok: false,
@@ -421,9 +417,7 @@ describe('generatePlaylist', () => {
     });
 
     it('returns no-tracks when blending produces no tracks', async () => {
-        mocks.query
-            .mockResolvedValueOnce({ rows: [playlist(null)] })
-            .mockResolvedValueOnce({ rows: [member] });
+        mocks.query.mockResolvedValueOnce({ rows: [playlist(null)] }).mockResolvedValueOnce({ rows: [member] });
         mocks.blendTracks.mockResolvedValue({ tracks: [], contributionsByUser: new Map() });
 
         await expect(generatePlaylist(12, { sortMode: 'shuffle' })).resolves.toEqual({
@@ -453,12 +447,15 @@ describe('generatePlaylist', () => {
 
         expect(mocks.tracksFiltered).toHaveBeenCalledWith({ reason: 'duration' }, 2);
         expect(mocks.tracksFiltered).toHaveBeenCalledWith({ reason: 'name' }, 3);
-        expect(mocks.loggerInfo).toHaveBeenCalledWith({
-            playlistId: 12,
-            memberId: 1,
-            filteredByDuration: 2,
-            filteredByName: 3,
-            remaining: 1,
-        }, 'Filtered tracks for blend');
+        expect(mocks.loggerInfo).toHaveBeenCalledWith(
+            {
+                playlistId: 12,
+                memberId: 1,
+                filteredByDuration: 2,
+                filteredByName: 3,
+                remaining: 1,
+            },
+            'Filtered tracks for blend'
+        );
     });
 });

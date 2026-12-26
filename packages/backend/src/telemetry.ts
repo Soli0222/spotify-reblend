@@ -4,10 +4,7 @@ import { defaultResource, resourceFromAttributes } from '@opentelemetry/resource
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import dotenv from 'dotenv';
 import path from 'path';
-import {
-    ATTR_SERVICE_NAME,
-    ATTR_SERVICE_VERSION,
-} from '@opentelemetry/semantic-conventions';
+import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions';
 import { version } from '../package.json';
 
 dotenv.config({
@@ -27,7 +24,7 @@ if (!isSdkDisabled && hasOtlpEndpoint) {
                 [ATTR_SERVICE_NAME]: process.env.OTEL_SERVICE_NAME || 'spotify-reblend-backend',
                 [ATTR_SERVICE_VERSION]: version,
                 'deployment.environment': process.env.NODE_ENV || 'development',
-            }),
+            })
         ),
         traceExporter: new OTLPTraceExporter(),
         logRecordProcessors: [],
@@ -37,7 +34,7 @@ if (!isSdkDisabled && hasOtlpEndpoint) {
                     enabled: false,
                 },
                 '@opentelemetry/instrumentation-http': {
-                    ignoreIncomingRequestHook: request => {
+                    ignoreIncomingRequestHook: (request) => {
                         const pathname = new URL(request.url || '/', 'http://localhost').pathname;
                         return pathname === '/health' || pathname === '/metrics';
                     },

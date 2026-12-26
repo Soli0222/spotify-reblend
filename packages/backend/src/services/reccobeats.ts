@@ -4,7 +4,7 @@ import { recordSpanError, withSpan } from '../utils/tracing';
 
 const RECCOBEATS_API_BASE = 'https://api.reccobeats.com/v1';
 
-export interface ReccoBeatsTrack {
+interface ReccoBeatsTrack {
     id: string;
     trackTitle: string;
     isrc: string;
@@ -29,18 +29,11 @@ export interface AudioFeatures {
     valence: number;
 }
 
-export interface TrackWithFeatures {
-    spotifyTrackId: string;
-    isrc: string;
-    reccobeatsId: string | null;
-    features: AudioFeatures | null;
-}
-
 class ReccoBeatsService {
     private client = axios.create({
         baseURL: RECCOBEATS_API_BASE,
         headers: {
-            'Accept': 'application/json',
+            Accept: 'application/json',
         },
         timeout: 10000,
     });
@@ -86,9 +79,9 @@ class ReccoBeatsService {
     async getAudioFeaturesForTracks(
         tracks: Array<{ spotifyId: string; isrc: string | undefined }>
     ): Promise<Map<string, AudioFeatures>> {
-        return withSpan('reccobeats.audio_features', { 'reccobeats.requested': tracks.length }, async span => {
+        return withSpan('reccobeats.audio_features', { 'reccobeats.requested': tracks.length }, async (span) => {
             const featuresMap = new Map<string, AudioFeatures>();
-            
+
             // Process in batches to avoid rate limiting
             const batchSize = 10;
             const delayMs = 100;
@@ -112,7 +105,10 @@ class ReccoBeatsService {
                         return features;
                     } catch (error) {
                         recordSpanError(error);
-                        logger.debug({ spotifyId: track.spotifyId, isrc: track.isrc }, 'Failed to get features for track');
+                        logger.debug(
+                            { spotifyId: track.spotifyId, isrc: track.isrc },
+                            'Failed to get features for track'
+                        );
                         return null;
                     }
                 });
@@ -121,7 +117,7 @@ class ReccoBeatsService {
 
                 // Add delay between batches to avoid rate limiting
                 if (i + batchSize < tracks.length) {
-                    await new Promise(resolve => setTimeout(resolve, delayMs));
+                    await new Promise((resolve) => setTimeout(resolve, delayMs));
                 }
             }
 
@@ -138,25 +134,22 @@ export const reccoBeatsService = new ReccoBeatsService();
  * Calculate distance between two tracks based on audio features
  * Lower distance = more similar tracks
  */
-export function calculateTrackDistance(a: AudioFeatures, b: AudioFeatures): number {
+function calculateTrackDistance(a: AudioFeatures, b: AudioFeatures): number {
     // Normalize tempo difference (typically 60-200 BPM)
     const tempoDiff = Math.abs(a.tempo - b.tempo) / 140;
-    
+
     // Key compatibility (0-11 circle of fifths)
     // Adjacent keys in circle of fifths are harmonically compatible
-    const keyDiff = Math.min(
-        Math.abs(a.key - b.key),
-        12 - Math.abs(a.key - b.key)
-    ) / 6; // Normalize to 0-1
-    
+    const keyDiff = Math.min(Math.abs(a.key - b.key), 12 - Math.abs(a.key - b.key)) / 6; // Normalize to 0-1
+
     // Mode difference (major=1, minor=0)
     const modeDiff = a.mode !== b.mode ? 0.5 : 0;
-    
+
     // Other features are already 0-1
     const energyDiff = Math.abs(a.energy - b.energy);
     const valenceDiff = Math.abs(a.valence - b.valence);
     const danceabilityDiff = Math.abs(a.danceability - b.danceability);
-    
+
     // Weighted sum
     // Tempo and key are more important for smooth transitions
     return (
@@ -173,10 +166,7 @@ export function calculateTrackDistance(a: AudioFeatures, b: AudioFeatures): numb
  * Sort tracks for smooth transitions using nearest neighbor algorithm
  * This creates a DJ-like flow where adjacent tracks are similar
  */
-export function smartSortTracks<T extends { id: string }>(
-    tracks: T[],
-    featuresMap: Map<string, AudioFeatures>
-): T[] {
+export function smartSortTracks<T extends { id: string }>(tracks: T[], featuresMap: Map<string, AudioFeatures>): T[] {
     if (tracks.length <= 1) return tracks;
 
     // Tracks without features will be placed at the end
@@ -218,7 +208,7 @@ export function smartSortTracks<T extends { id: string }>(
         for (const track of remaining) {
             const trackFeatures = featuresMap.get(track.id)!;
             const distance = calculateTrackDistance(currentFeatures, trackFeatures);
-            
+
             if (distance < nearestDistance) {
                 nearestDistance = distance;
                 nearestTrack = track;

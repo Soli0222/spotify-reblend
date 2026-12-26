@@ -3,8 +3,7 @@ import { context, Span, SpanStatusCode, trace, type Attributes } from '@opentele
 const tracer = trace.getTracer('spotify-reblend-backend');
 
 function isTracingEnabled(): boolean {
-    return process.env.OTEL_SDK_DISABLED?.toLowerCase() !== 'true'
-        && Boolean(process.env.OTEL_EXPORTER_OTLP_ENDPOINT);
+    return process.env.OTEL_SDK_DISABLED?.toLowerCase() !== 'true' && Boolean(process.env.OTEL_EXPORTER_OTLP_ENDPOINT);
 }
 
 function isPromiseLike<T>(value: T | PromiseLike<T>): value is T & PromiseLike<Awaited<T>> {
@@ -28,11 +27,7 @@ export function recordSpanError(error: unknown, span: Span | undefined = trace.g
  * Runs work in a recording span when an OpenTelemetry provider is configured.
  * With the default no-op provider, work runs directly without creating context.
  */
-export function withSpan<T>(
-    name: string,
-    attributes: Attributes,
-    fn: (span: Span | undefined) => T
-): T {
+export function withSpan<T>(name: string, attributes: Attributes, fn: (span: Span | undefined) => T): T {
     if (!isTracingEnabled()) {
         return fn(undefined);
     }
@@ -47,15 +42,15 @@ export function withSpan<T>(
         const result = context.with(trace.setSpan(context.active(), span), () => fn(span));
         if (isPromiseLike(result)) {
             return result.then(
-                value => {
+                (value) => {
                     span.end();
                     return value;
                 },
-                error => {
+                (error) => {
                     recordSpanError(error, span);
                     span.end();
                     throw error;
-                },
+                }
             ) as T;
         }
         span.end();

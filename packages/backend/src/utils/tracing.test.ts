@@ -13,9 +13,11 @@ describe('withSpan', () => {
         trace.disable();
         const work = () => 'completed';
 
-        expect(withSpan('disabled.span', { 'safe.count': 1 }, span => {
-            expect(span).toBeUndefined();
-            return work();
-        })).toBe('completed');
+        expect(
+            withSpan('disabled.span', { 'safe.count': 1 }, (span) => {
+                expect(span).toBeUndefined();
+                return work();
+            })
+        ).toBe('completed');
     });
 });

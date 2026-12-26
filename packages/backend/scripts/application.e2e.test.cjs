@@ -23,22 +23,26 @@ async function listen(server) {
 async function unusedPort() {
     const server = net.createServer();
     const port = await listen(server);
-    await new Promise(resolve => server.close(resolve));
+    await new Promise((resolve) => server.close(resolve));
     return port;
 }
 
 function sessionCookie(user) {
     // Seed only the external OAuth boundary. The app still verifies the cookie
     // and executes its real auth middleware, routing, SQL and instrumentation.
-    const payload = Buffer.from(JSON.stringify({
-        sub: user.id, spotifyId: user.spotify_id, exp: Math.floor(Date.now() / 1000) + 300,
-    })).toString('base64url');
+    const payload = Buffer.from(
+        JSON.stringify({
+            sub: user.id,
+            spotifyId: user.spotify_id,
+            exp: Math.floor(Date.now() / 1000) + 300,
+        })
+    ).toString('base64url');
     const signature = createHmac('sha256', authSecret).update(payload).digest('base64url');
     return `reblend_session=${payload}.${signature}`;
 }
 
 for (const mode of ['enabled', 'disabled', 'no-endpoint']) {
-    test(`application API E2E: telemetry ${mode}`, { timeout: 45_000 }, async t => {
+    test(`application API E2E: telemetry ${mode}`, { timeout: 45_000 }, async (t) => {
         const admin = new Pool({ connectionString: process.env.E2E_DATABASE_URL, connectionTimeoutMillis: 5000 });
         // Each run owns its schema; application startup must create the tables.
         const schema = `e2e_${randomUUID().replaceAll('-', '')}`;
@@ -60,7 +64,7 @@ for (const mode of ['enabled', 'disabled', 'no-endpoint']) {
                 child.kill('SIGKILL');
                 await exit;
             }
-            await new Promise(resolve => collector.close(resolve));
+            await new Promise((resolve) => collector.close(resolve));
             await db?.end();
             try {
                 await admin.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
@@ -96,7 +100,8 @@ for (const mode of ['enabled', 'disabled', 'no-endpoint']) {
                 AUTO_UPDATE_ENABLED: 'false',
                 OTEL_SDK_DISABLED: String(mode === 'disabled'),
                 OTEL_EXPORTER_OTLP_ENDPOINT: mode === 'no-endpoint' ? '' : `http://127.0.0.1:${collectorPort}`,
-                OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: mode === 'no-endpoint' ? '' : `http://127.0.0.1:${collectorPort}/v1/traces`,
+                OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:
+                    mode === 'no-endpoint' ? '' : `http://127.0.0.1:${collectorPort}/v1/traces`,
                 OTEL_EXPORTER_OTLP_HEADERS: '',
                 OTEL_EXPORTER_OTLP_TRACES_HEADERS: '',
                 OTEL_EXPORTER_OTLP_TRACES_COMPRESSION: 'none',
@@ -106,11 +111,21 @@ for (const mode of ['enabled', 'disabled', 'no-endpoint']) {
             },
             stdio: ['ignore', 'pipe', 'pipe'],
         });
-        child.stdout.on('data', chunk => { logs += chunk; });
-        child.stderr.on('data', chunk => { logs += chunk; });
-        exit = new Promise(resolve => {
-            child.once('error', error => { outcome = { error }; resolve(outcome); });
-            child.once('exit', (code, signal) => { outcome = { code, signal }; resolve(outcome); });
+        child.stdout.on('data', (chunk) => {
+            logs += chunk;
+        });
+        child.stderr.on('data', (chunk) => {
+            logs += chunk;
+        });
+        exit = new Promise((resolve) => {
+            child.once('error', (error) => {
+                outcome = { error };
+                resolve(outcome);
+            });
+            child.once('exit', (code, signal) => {
+                outcome = { code, signal };
+                resolve(outcome);
+            });
         });
 
         async function request(route, options = {}) {
@@ -127,7 +142,9 @@ for (const mode of ['enabled', 'disabled', 'no-endpoint']) {
                     ready = true;
                     break;
                 }
-            } catch { /* Retry only while the child process is starting. */ }
+            } catch {
+                /* Retry only while the child process is starting. */
+            }
             await delay(50);
         }
         assert.ok(ready, `Application did not become ready:\n${logs}`);
@@ -144,19 +161,23 @@ for (const mode of ['enabled', 'disabled', 'no-endpoint']) {
         await script.arrayBuffer();
         assert.equal((await request('/api/playlists')).status, 401);
 
-        const { rows: [user] } = await db.query(
-            'INSERT INTO users (spotify_id, display_name) VALUES ($1, $2) RETURNING id, spotify_id',
-            ['e2e-owner', 'E2E Owner'],
-        );
+        const {
+            rows: [user],
+        } = await db.query('INSERT INTO users (spotify_id, display_name) VALUES ($1, $2) RETURNING id, spotify_id', [
+            'e2e-owner',
+            'E2E Owner',
+        ]);
         const headers = { Cookie: sessionCookie(user), 'Content-Type': 'application/json' };
         const created = await request('/api/playlists', {
-            method: 'POST', headers, body: JSON.stringify({ name: 'E2E playlist', description: 'Real database' }),
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ name: 'E2E playlist', description: 'Real database' }),
         });
         assert.equal(created.status, 201, await created.clone().text());
         const playlist = await created.json();
         const list = await request('/api/playlists', { headers });
         assert.equal(list.status, 200);
-        assert.ok((await list.json()).some(item => item.id === playlist.id && item.role === 'owner'));
+        assert.ok((await list.json()).some((item) => item.id === playlist.id && item.role === 'owner'));
         const details = await request(`/api/playlists/${playlist.id}`, { headers });
         assert.equal(details.status, 200);
         assert.equal((await details.json()).members[0].id, user.id);
@@ -179,13 +200,25 @@ for (const mode of ['enabled', 'disabled', 'no-endpoint']) {
         }
         if (mode === 'enabled') {
             assert.ok(batches.length > 0, 'The real telemetry module must export spans');
-            assert.ok(batches.every(batch => batch.path === '/v1/traces'));
-            const spans = batches.flatMap(batch => JSON.parse(batch.body).resourceSpans ?? [])
-                .flatMap(resource => resource.scopeSpans ?? []).flatMap(scope => scope.spans ?? []);
-            assert.ok(spans.some(span => span.kind === 2), 'HTTP server auto-instrumentation must run');
-            assert.ok(spans.some(span => span.attributes?.some(attr =>
-                ['db.system', 'db.system.name'].includes(attr.key) && attr.value?.stringValue === 'postgresql'
-            )), 'PostgreSQL auto-instrumentation must run');
+            assert.ok(batches.every((batch) => batch.path === '/v1/traces'));
+            const spans = batches
+                .flatMap((batch) => JSON.parse(batch.body).resourceSpans ?? [])
+                .flatMap((resource) => resource.scopeSpans ?? [])
+                .flatMap((scope) => scope.spans ?? []);
+            assert.ok(
+                spans.some((span) => span.kind === 2),
+                'HTTP server auto-instrumentation must run'
+            );
+            assert.ok(
+                spans.some((span) =>
+                    span.attributes?.some(
+                        (attr) =>
+                            ['db.system', 'db.system.name'].includes(attr.key) &&
+                            attr.value?.stringValue === 'postgresql'
+                    )
+                ),
+                'PostgreSQL auto-instrumentation must run'
+            );
         } else {
             assert.equal(batches.length, 0, 'Disabled telemetry must not export spans');
         }

@@ -11,7 +11,7 @@ const buckets = new Map<string, RateLimitBucket>();
 export function createCorsMiddleware() {
     const configuredOrigins = (process.env.ALLOWED_ORIGINS || process.env.APP_ORIGIN || '')
         .split(',')
-        .map(origin => origin.trim())
+        .map((origin) => origin.trim())
         .filter(Boolean);
 
     const developmentOrigins = [
@@ -29,13 +29,16 @@ export function createCorsMiddleware() {
     return cors((req, callback) => {
         const origin = req.headers.origin;
         const host = req.headers.host;
-        const isSameHost = origin && host && (() => {
-            try {
-                return new URL(origin).host === host;
-            } catch {
-                return false;
-            }
-        })();
+        const isSameHost =
+            origin &&
+            host &&
+            (() => {
+                try {
+                    return new URL(origin).host === host;
+                } catch {
+                    return false;
+                }
+            })();
 
         callback(null, {
             credentials: true,
@@ -60,11 +63,7 @@ export function blockSensitivePaths(req: Request, res: Response, next: NextFunct
     next();
 }
 
-export function rateLimit(options: {
-    windowMs: number;
-    max: number;
-    keyPrefix: string;
-}) {
+export function rateLimit(options: { windowMs: number; max: number; keyPrefix: string }) {
     return (req: Request, res: Response, next: NextFunction): void => {
         const now = Date.now();
         const forwardedFor = req.headers['x-forwarded-for'];
