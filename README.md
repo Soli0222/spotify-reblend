@@ -92,6 +92,20 @@ http://127.0.0.1:3000 にアクセスしてください。
 
 ## 開発
 
+### 外部認証なしのローカル QA
+
+リポジトリルートで、CI と同じ Node.js・pnpm を使います。依存取得後、単体テストとビルドには Spotify の資格情報や PostgreSQL は不要です。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+pnpm build
+```
+
+API E2E も実行する場合は専用のローカル PostgreSQL を起動し、`E2E_DATABASE_URL` にその接続 URL を指定して `pnpm test:e2e` を実行します。Spotify の資格情報はテスト用のダミー値が使われます。
+
+任意で `lefthook install` を実行するとコミット前に整形を検証できます。手動では `lefthook run pre-commit` を実行します。
+
 ### ローカル開発
 
 ```bash

@@ -51,3 +51,9 @@ jobs:
         run: pnpm --filter spotify-reblend-backend test:e2e
         env:
           E2E_DATABASE_URL: postgresql://reblend_test:reblend_test@127.0.0.1:5432/reblend_test
+
+      - name: Check TypeScript formatting
+        run: pnpm format:check
+
+      - name: Check unused files, dependencies, and exports
+        run: pnpm knip

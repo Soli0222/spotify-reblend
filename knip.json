@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "packages/backend": {
+      "entry": ["src/telemetry.ts"],
+      "project": [
+        "src/**/*.ts",
+        "scripts/**/*.cjs"
+      ]
+    },
+    "packages/frontend": {
+      "project": [
+        "src/**/*.{ts,tsx}"
+      ]
+    }
+  }
+}

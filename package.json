@@ -12,7 +12,13 @@
         "build:frontend": "pnpm --filter spotify-reblend-frontend build",
         "start": "pnpm --filter spotify-reblend-backend start",
         "test": "pnpm -r test",
-        "test:e2e": "pnpm build && pnpm --filter spotify-reblend-backend test:e2e"
+        "test:e2e": "pnpm build && pnpm --filter spotify-reblend-backend test:e2e",
+        "format:check": "prettier --check 'packages/**/*.{ts,tsx,cjs}'",
+        "knip": "knip"
     },
-    "packageManager": "pnpm@12.30.1"
+    "packageManager": "pnpm@12.30.1",
+    "devDependencies": {
+        "knip": "6.58.0",
+        "prettier": "3.10.3"
+    }
 }
