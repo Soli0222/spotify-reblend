@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { pool } from '../config/database';
 import { requireAuth } from '../utils/auth';
 import { rateLimit } from '../utils/http';
+import { logger } from '../utils/logger';
 
 const router: Router = Router();
 
@@ -66,7 +67,7 @@ router.post(
                 createdAt: result.rows[0].created_at,
             });
         } catch (error) {
-            console.error('Send invitation error:', error);
+            logger.error({ err: error }, 'Send invitation error');
             res.status(500).json({ error: 'Failed to send invitation' });
         }
     }
@@ -100,7 +101,7 @@ router.get('/invitations', async (req: Request, res: Response) => {
             }))
         );
     } catch (error) {
-        console.error('Get invitations error:', error);
+        logger.error({ err: error }, 'Get invitations error');
         res.status(500).json({ error: 'Failed to get invitations' });
     }
 });
@@ -141,7 +142,7 @@ router.post('/invitations/:id/accept', async (req: Request, res: Response) => {
             playlistId: invitation.playlist_id,
         });
     } catch (error) {
-        console.error('Accept invitation error:', error);
+        logger.error({ err: error }, 'Accept invitation error');
         res.status(500).json({ error: 'Failed to accept invitation' });
     }
 });
@@ -166,7 +167,7 @@ router.post('/invitations/:id/decline', async (req: Request, res: Response) => {
 
         res.json({ message: 'Invitation declined' });
     } catch (error) {
-        console.error('Decline invitation error:', error);
+        logger.error({ err: error }, 'Decline invitation error');
         res.status(500).json({ error: 'Failed to decline invitation' });
     }
 });

@@ -1,14 +1,13 @@
 import { context, trace } from '@opentelemetry/api';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import * as tracing from '@opentelemetry/sdk-trace';
+import { AxiosError, AxiosHeaders } from 'axios';
 import express from 'express';
 import { once } from 'events';
 import http from 'http';
-import pino from 'pino';
-import { pinoHttp } from 'pino-http';
 import { Writable } from 'stream';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { traceContextMixin } from './logger';
+import { createLogger, createRequestLogger, traceContextMixin } from './logger';
 
 class LogSink extends Writable {
     public readonly entries: Record<string, unknown>[] = [];
@@ -33,6 +32,72 @@ afterAll(async () => {
     await telemetry.shutdown();
 });
 
+describe('application error logging', () => {
+    it.each([
+        ['Bearer', 'fake-access-token'],
+        ['Basic', Buffer.from('test-client:fake-client-secret').toString('base64')],
+    ])('omits Axios request and response details with %s authorization', (scheme, credential) => {
+        const sink = new LogSink();
+        const logger = createLogger(sink);
+        const config = {
+            headers: new AxiosHeaders({ Authorization: `${scheme} ${credential}` }),
+            data: 'grant_type=refresh_token&refresh_token=fake-refresh-token',
+        };
+        const request = { metadata: 'fake-request-secret' };
+        const error = new AxiosError(
+            'Request failed: fake-client-secret',
+            AxiosError.ERR_BAD_REQUEST,
+            config,
+            request,
+            {
+                status: 400,
+                statusText: 'Bad Request',
+                headers: { 'set-cookie': ['session=fake-response-cookie'] },
+                data: { access_token: 'fake-response-token' },
+                config,
+            }
+        );
+
+        logger.error({ err: error }, 'Spotify request failed');
+        createRequestLogger(logger).logger.error({ err: error }, 'Request failed');
+
+        const serialized = JSON.stringify(sink.entries);
+        for (const secret of [
+            credential,
+            'fake-client-secret',
+            'fake-refresh-token',
+            'fake-request-secret',
+            'fake-response-cookie',
+            'fake-response-token',
+        ]) {
+            expect(serialized.includes(secret)).toBe(false);
+        }
+        expect(sink.entries[0]).toMatchObject({
+            msg: 'Spotify request failed',
+            err: { name: 'AxiosError', code: 'ERR_BAD_REQUEST', status: 400 },
+        });
+        expect(sink.entries[1]).toMatchObject({
+            msg: 'Request failed',
+            err: sink.entries[0]?.err,
+        });
+    });
+
+    it('preserves diagnostics for ordinary errors without serializing extra properties', () => {
+        const sink = new LogSink();
+        const logger = createLogger(sink);
+        const error = Object.assign(new TypeError('Unexpected value'), { code: 'TEST', details: 'private' });
+
+        logger.error({ err: error }, 'Task failed');
+
+        expect(sink.entries[0]?.err).toEqual({
+            name: 'TypeError',
+            message: 'Unexpected value',
+            stack: error.stack,
+            code: 'TEST',
+        });
+    });
+});
+
 describe('traceContextMixin', () => {
     it('does not add fields without an active span', () => {
         expect(traceContextMixin()).toEqual({});
@@ -54,8 +119,8 @@ describe('traceContextMixin', () => {
 
     it('adds identifiers to handler and completed request logs', async () => {
         const sink = new LogSink();
-        const testLogger = pino({ mixin: traceContextMixin }, sink);
-        const middleware = pinoHttp({ logger: testLogger });
+        const testLogger = createLogger(sink);
+        const middleware = createRequestLogger(testLogger);
         const app = express();
 
         app.use((req, res) => {
