@@ -3,29 +3,12 @@
   extends: [
     'github>Soli0222/repo-baseline',
   ],
-  pinDigests: false,
-  timezone: 'Asia/Tokyo',
   rangeStrategy: 'bump',
   prConcurrentLimit: 20,
   prHourlyLimit: 10,
   reviewers: [
     'Soli0222',
   ],
-  assignees: [
-    'Soli0222',
-  ],
-  semanticCommits: 'enabled',
-  prCreation: 'immediate',
-  rebaseWhen: 'auto',
-  dependencyDashboard: {
-    enabled: true,
-  },
-  vulnerabilityAlerts: {
-    enabled: true,
-    labels: [
-      'security',
-    ],
-  },
   customManagers: [
     {
       customType: 'regex',
@@ -62,7 +45,6 @@
         'github-actions',
       ],
       commitMessageTopic: 'GitHub Action {{depName}}',
-      automerge: true,
     },
     {
       matchManagers: [
@@ -74,7 +56,6 @@
       ],
       commitMessageTopic: 'Docker {{depName}}',
       semanticCommitType: 'fix',
-      automerge: true,
     },
     {
       matchDepNames: [
@@ -83,7 +64,6 @@
       groupName: 'node',
       commitMessageTopic: 'Node.js',
       semanticCommitType: 'fix',
-      automerge: true,
     },
     {
       matchManagers: [
@@ -91,7 +71,6 @@
       ],
       commitMessageTopic: 'Node {{depName}}',
       semanticCommitType: 'fix',
-      automerge: true,
     },
     {
       matchManagers: [
