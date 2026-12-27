@@ -12,6 +12,7 @@ import {
 } from '../utils/auth';
 import { encryptSecret } from '../utils/crypto';
 import { rateLimit } from '../utils/http';
+import { logger } from '../utils/logger';
 import { getValidAccessToken, refreshTokenInvalidUsersGauge } from '../services/spotify-token';
 
 const router: Router = Router();
@@ -89,7 +90,7 @@ router.post(
                 expiresAt: expiresAt.toISOString(),
             });
         } catch (error) {
-            console.error('Auth callback error:', error);
+            logger.error({ err: error }, 'Auth callback error');
             res.status(500).json({ error: 'Authentication failed' });
         }
     }
@@ -128,7 +129,7 @@ router.post(
                 expiresAt: expiresAt.toISOString(),
             });
         } catch (error) {
-            console.error('Token refresh error:', error);
+            logger.error({ err: error }, 'Token refresh error');
             res.status(500).json({ error: 'Token refresh failed' });
         }
     }
@@ -157,7 +158,7 @@ router.get('/me', requireAuth, async (req: Request, res: Response) => {
             tokenStatus: user.token_status,
         });
     } catch (error) {
-        console.error('Get user error:', error);
+        logger.error({ err: error }, 'Get user error');
         res.status(500).json({ error: 'Failed to get user info' });
     }
 });
@@ -203,7 +204,7 @@ router.get(
                 }))
             );
         } catch (error) {
-            console.error('User search error:', error);
+            logger.error({ err: error }, 'User search error');
             res.status(500).json({ error: 'Failed to search users' });
         }
     }

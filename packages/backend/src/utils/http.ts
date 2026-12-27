@@ -7,6 +7,17 @@ type RateLimitBucket = {
 };
 
 const buckets = new Map<string, RateLimitBucket>();
+const MAX_RATE_LIMIT_BUCKETS = 10_000;
+const RATE_LIMIT_CLEANUP_INTERVAL_MS = 30_000;
+
+setInterval(() => {
+    const now = Date.now();
+    for (const [key, bucket] of buckets) {
+        if (bucket.resetAt <= now) {
+            buckets.delete(key);
+        }
+    }
+}, RATE_LIMIT_CLEANUP_INTERVAL_MS).unref();
 
 export function createCorsMiddleware() {
     const configuredOrigins = (process.env.ALLOWED_ORIGINS || process.env.APP_ORIGIN || '')
@@ -66,25 +77,24 @@ export function blockSensitivePaths(req: Request, res: Response, next: NextFunct
 export function rateLimit(options: { windowMs: number; max: number; keyPrefix: string }) {
     return (req: Request, res: Response, next: NextFunction): void => {
         const now = Date.now();
-        const forwardedFor = req.headers['x-forwarded-for'];
-        const ip = Array.isArray(forwardedFor)
-            ? forwardedFor[0]
-            : forwardedFor?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
+        const ip = req.socket.remoteAddress || 'unknown';
         const key = `${options.keyPrefix}:${ip}`;
         const bucket = buckets.get(key);
+        const activeBucket = bucket && bucket.resetAt > now ? bucket : undefined;
 
-        if (!bucket || bucket.resetAt <= now) {
-            buckets.set(key, { count: 1, resetAt: now + options.windowMs });
-            next();
-            return;
-        }
-
-        if (bucket.count >= options.max) {
+        // Do not evict active limits to make room for a new peer.
+        const atCapacity = !bucket && buckets.size >= MAX_RATE_LIMIT_BUCKETS;
+        if (atCapacity || (activeBucket && activeBucket.count >= options.max)) {
             res.status(429).json({ error: 'Too many requests' });
             return;
         }
 
-        bucket.count += 1;
+        if (!activeBucket) {
+            buckets.set(key, { count: 1, resetAt: now + options.windowMs });
+        } else {
+            activeBucket.count += 1;
+        }
+
         next();
     };
 }

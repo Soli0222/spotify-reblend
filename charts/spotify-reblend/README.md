@@ -1,18 +1,28 @@
 # spotify-reblend
 
-![Version: 0.2.1](https://img.shields.io/badge/Version-0.2.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 1.3.0](https://img.shields.io/badge/AppVersion-1.3.0-informational?style=flat-square)
+![Version: 0.7.0](https://img.shields.io/badge/Version-0.7.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 1.7.4](https://img.shields.io/badge/AppVersion-1.7.4-informational?style=flat-square)
 
 A Helm chart for Spotify ReBlend application
+
+## Source Code
+
+* <https://github.com/Soli0222/spotify-reblend>
 
 ## Values
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | affinity | object | `{}` |  |
+| autoUpdate.concurrency | int | `1` |  |
+| autoUpdate.cron | string | `"0 5 * * *"` |  |
+| autoUpdate.enabled | bool | `false` |  |
+| autoUpdate.timezone | string | `"Asia/Tokyo"` |  |
+| automountServiceAccountToken | bool | `false` | Mount a Kubernetes API token into the application pod. |
 | config.allowedOrigins | string | `"http://127.0.0.1:3000"` |  |
 | config.appOrigin | string | `"http://127.0.0.1:3000"` |  |
 | config.authSecret | string | `""` |  |
 | config.existingSecret | string | `""` |  |
+| config.minTrackDurationMs | int | `90000` |  |
 | config.spotifyClientId | string | `""` |  |
 | config.spotifyClientSecret | string | `""` |  |
 | config.spotifyRedirectUri | string | `"http://127.0.0.1:3000/callback"` |  |
@@ -49,7 +59,10 @@ A Helm chart for Spotify ReBlend application
 | otel.tracesSampler | string | `"parentbased_traceidratio"` | Value for `OTEL_TRACES_SAMPLER`. |
 | otel.tracesSamplerArg | string | `"0.1"` | Value for `OTEL_TRACES_SAMPLER_ARG`. |
 | podAnnotations | object | `{}` |  |
-| podSecurityContext | object | `{}` |  |
+| podSecurityContext.runAsGroup | int | `1000` |  |
+| podSecurityContext.runAsNonRoot | bool | `true` |  |
+| podSecurityContext.runAsUser | int | `1000` |  |
+| podSecurityContext.seccompProfile.type | string | `"RuntimeDefault"` |  |
 | postgres.auth.database | string | `"reblend"` |  |
 | postgres.auth.existingSecret | string | `""` |  |
 | postgres.auth.secretKey | string | `"password"` |  |
@@ -57,14 +70,16 @@ A Helm chart for Spotify ReBlend application
 | postgres.enabled | bool | `true` |  |
 | postgres.image.pullPolicy | string | `"IfNotPresent"` |  |
 | postgres.image.repository | string | `"postgres"` |  |
-| postgres.image.tag | string | `"18.4-alpine3.23"` |  |
+| postgres.image.tag | string | `"19.0-alpine3.23"` |  |
 | postgres.persistence.accessMode | string | `"ReadWriteOnce"` |  |
 | postgres.persistence.enabled | bool | `false` |  |
 | postgres.persistence.size | string | `"1Gi"` |  |
 | postgres.persistence.storageClass | string | `""` |  |
 | postgres.service.port | int | `5432` |  |
 | resources | object | `{}` |  |
-| securityContext | object | `{}` |  |
+| securityContext.allowPrivilegeEscalation | bool | `false` |  |
+| securityContext.capabilities.drop[0] | string | `"ALL"` |  |
+| securityContext.readOnlyRootFilesystem | bool | `true` |  |
 | service.port | int | `3000` |  |
 | service.type | string | `"ClusterIP"` |  |
 | serviceAccount.annotations | object | `{}` |  |
