@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.8.0](https://github.com/Soli0222/spotify-reblend/compare/v1.7.4...v1.8.0) (2026-12-31)
+
+
+### 新機能
+
+* **frontend:** redesign ReBlend with macOS-inspired surfaces ([#405](https://github.com/Soli0222/spotify-reblend/issues/405)) ([03f24f1](https://github.com/Soli0222/spotify-reblend/commit/03f24f1a4a037ef4f3b04756ca29e86044b048bd))
+
+
+### バグ修正・依存関係の更新
+
+* **deps:** update node knip to v6.59.0 ([#404](https://github.com/Soli0222/spotify-reblend/issues/404)) ([4cbffd6](https://github.com/Soli0222/spotify-reblend/commit/4cbffd6f20d960a5d4cb40d47d535a4abff2b2d6))
+* **deps:** update node node-cron to v4.6.1 ([#400](https://github.com/Soli0222/spotify-reblend/issues/400)) ([81d6189](https://github.com/Soli0222/spotify-reblend/commit/81d6189c7e6c71eb420910c231cf951135706c0c))
+* **deps:** update node node-cron to v4.6.2 ([#401](https://github.com/Soli0222/spotify-reblend/issues/401)) ([c76d7ed](https://github.com/Soli0222/spotify-reblend/commit/c76d7ed93d3cc701ef21c4661baf201cc266812f))
+* **deps:** update node pnpm to v12.31.0 ([#402](https://github.com/Soli0222/spotify-reblend/issues/402)) ([bd072b8](https://github.com/Soli0222/spotify-reblend/commit/bd072b89fc7cfb374f44fa4c15e68de95a86605e))
+* **deps:** update node vite to ^8.4.6 ([#397](https://github.com/Soli0222/spotify-reblend/issues/397)) ([aba12ef](https://github.com/Soli0222/spotify-reblend/commit/aba12efb8cf4aa04405381dbf5f308c882c13fb5))
+* **security:** harden error logging, API limits and Helm defaults ([#396](https://github.com/Soli0222/spotify-reblend/issues/396)) ([b5aa209](https://github.com/Soli0222/spotify-reblend/commit/b5aa209d0e0495223fce2abe562f0962fc8b074a))
+
 ## [1.7.4](https://github.com/Soli0222/spotify-reblend/compare/v1.7.3...v1.7.4) (2026-12-26)
 
 
