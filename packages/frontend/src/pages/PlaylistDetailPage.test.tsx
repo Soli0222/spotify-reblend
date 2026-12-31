@@ -158,7 +158,7 @@ describe('PlaylistDetailPage', () => {
 
         renderPage();
 
-        expect(await screen.findByText('⚠️ 連携切れ')).toBeInTheDocument();
+        expect(await screen.findByText('連携切れ')).toBeInTheDocument();
         expect(screen.getByText(/メンバーさんのSpotify連携が切れているため、曲は含まれません/)).toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
@@ -169,7 +169,7 @@ describe('PlaylistDetailPage', () => {
         renderPage();
 
         await screen.findByText('週末のブレンド');
-        expect(screen.queryByText('⚠️ 連携切れ')).not.toBeInTheDocument();
+        expect(screen.queryByText('連携切れ')).not.toBeInTheDocument();
         expect(screen.queryByText(/Spotifyとの連携が切れています/)).not.toBeInTheDocument();
         expect(screen.queryByText(/曲は含まれません/)).not.toBeInTheDocument();
     });

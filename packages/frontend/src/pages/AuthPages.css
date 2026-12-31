@@ -1,0 +1,31 @@
+.auth-sheet {
+    width: min(100%, 410px);
+    padding: clamp(24px, 5vw, 40px);
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 14px;
+}
+.auth-sheet .auth-mark {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    margin-bottom: 2px;
+}
+.auth-sheet h1 {
+    font-size: clamp(1.35rem, 4vw, 1.875rem);
+    letter-spacing: -0.025em;
+    line-height: 1.3;
+}
+.auth-sheet p {
+    color: var(--secondary);
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+}
+.auth-sheet .btn {
+    margin-top: 8px;
+}
+.auth-sheet .form-error {
+    color: var(--danger);
+    margin-top: 0;
+}
