@@ -1,6 +1,8 @@
 import { useEffect, useState, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import Icon from '../components/Icon';
+import './AuthPages.css';
 
 export default function CallbackPage() {
     const [searchParams] = useSearchParams();
@@ -38,21 +40,29 @@ export default function CallbackPage() {
         }
     }, [searchParams, handleCallback, navigate]);
 
-    if (error) {
-        return (
-            <div className="flex flex-col items-center justify-center" style={{ minHeight: '100vh' }}>
-                <p style={{ color: 'var(--color-error)', marginBottom: 'var(--spacing-lg)' }}>{error}</p>
-                <button className="btn btn-primary" onClick={() => navigate('/')}>
-                    ログインページに戻る
-                </button>
-            </div>
-        );
-    }
-
     return (
-        <div className="flex flex-col items-center justify-center" style={{ minHeight: '100vh' }}>
-            <div className="spinner" style={{ marginBottom: 'var(--spacing-lg)' }}></div>
-            <p className="text-secondary">ログイン中...</p>
-        </div>
+        <main className="centered-page">
+            <section className="sheet auth-sheet">
+                <span className="brand-mark auth-mark">
+                    <Icon name="music" size={26} />
+                </span>
+                <h1>Spotify に接続</h1>
+                {error ? (
+                    <>
+                        <p className="form-error" role="alert">
+                            {error}
+                        </p>
+                        <Link to="/" className="btn btn-secondary">
+                            ログインページに戻る
+                        </Link>
+                    </>
+                ) : (
+                    <p className="inline-status" role="status">
+                        <span className="spinner" aria-hidden="true" />
+                        ログイン中…
+                    </p>
+                )}
+            </section>
+        </main>
     );
 }

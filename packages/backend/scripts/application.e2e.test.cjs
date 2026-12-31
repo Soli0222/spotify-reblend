@@ -177,10 +177,30 @@ for (const mode of ['enabled', 'disabled', 'no-endpoint']) {
         const playlist = await created.json();
         const list = await request('/api/playlists', { headers });
         assert.equal(list.status, 200);
-        assert.ok((await list.json()).some((item) => item.id === playlist.id && item.role === 'owner'));
+        const listed = (await list.json()).find((item) => item.id === playlist.id);
+        assert.equal(listed.role, 'owner');
+        assert.deepEqual(listed.collaboratorNames, []);
         const details = await request(`/api/playlists/${playlist.id}`, { headers });
         assert.equal(details.status, 200);
         assert.equal((await details.json()).members[0].id, user.id);
+        const {
+            rows: [collaborator, unnamed],
+        } = await db.query(
+            'INSERT INTO users (spotify_id, display_name) VALUES ($1, $2), ($3, $4) RETURNING id, spotify_id',
+            ['e2e-collaborator', '共同制作者', 'e2e-unnamed', '  ']
+        );
+        await db.query('INSERT INTO playlist_members (playlist_id, user_id) VALUES ($1, $2), ($1, $3)', [
+            playlist.id,
+            collaborator.id,
+            unnamed.id,
+        ]);
+        const ownerItems = await (await request('/api/playlists', { headers })).json();
+        assert.deepEqual(ownerItems[0].collaboratorNames, ['共同制作者', '名前未設定']);
+        const memberItems = await (
+            await request('/api/playlists', { headers: { Cookie: sessionCookie(collaborator) } })
+        ).json();
+        assert.equal(memberItems[0].role, 'member');
+        assert.deepEqual(memberItems[0].collaboratorNames, ['E2E Owner', '名前未設定']);
         const stored = await db.query('SELECT name FROM playlists WHERE id = $1', [playlist.id]);
         assert.equal(stored.rows[0].name, 'E2E playlist');
         assert.equal((await request(`/api/playlists/${playlist.id}`, { method: 'DELETE', headers })).status, 200);

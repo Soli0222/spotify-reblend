@@ -84,6 +84,10 @@ export interface PlaylistDetail extends Playlist {
     }>;
 }
 
+export interface PlaylistListItem extends Playlist {
+    collaboratorNames?: string[];
+}
+
 export interface PlaylistTrack {
     id: string;
     name: string;
@@ -97,7 +101,7 @@ export type SortMode = 'shuffle' | 'smart';
 export const playlistApi = {
     create: (name: string, description: string) => api.post<Playlist>('/api/playlists', { name, description }),
 
-    list: () => api.get<Playlist[]>('/api/playlists'),
+    list: () => api.get<PlaylistListItem[]>('/api/playlists'),
 
     get: (id: number) => api.get<PlaylistDetail>(`/api/playlists/${id}`),
 

@@ -75,7 +75,13 @@ router.get('/', async (req: Request, res: Response) => {
             `SELECT DISTINCT p.id, p.name, p.description, p.owner_id, p.spotify_playlist_id, 
               p.status, p.auto_update_enabled, p.auto_update_sort_mode,
               p.last_auto_updated_at, p.last_auto_update_status, p.created_at, u.display_name as owner_name,
-              pm.role
+              pm.role, ARRAY(
+                SELECT COALESCE(NULLIF(BTRIM(collaborator.display_name), ''), '名前未設定')
+                FROM playlist_members cm
+                JOIN users collaborator ON collaborator.id = cm.user_id
+                WHERE cm.playlist_id = p.id AND cm.user_id <> pm.user_id
+                ORDER BY (cm.user_id = p.owner_id) DESC, cm.id
+              ) AS collaborator_names
        FROM playlists p
        JOIN playlist_members pm ON p.id = pm.playlist_id
        JOIN users u ON p.owner_id = u.id
@@ -91,6 +97,7 @@ router.get('/', async (req: Request, res: Response) => {
                 description: p.description,
                 ownerId: p.owner_id,
                 ownerName: p.owner_name,
+                collaboratorNames: p.collaborator_names,
                 spotifyPlaylistId: p.spotify_playlist_id,
                 status: p.status,
                 autoUpdateEnabled: p.auto_update_enabled,

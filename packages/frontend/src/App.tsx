@@ -5,30 +5,39 @@ import CallbackPage from './pages/CallbackPage';
 import DashboardPage from './pages/DashboardPage';
 import CreatePlaylistPage from './pages/CreatePlaylistPage';
 import PlaylistDetailPage from './pages/PlaylistDetailPage';
+import { AppToolbar } from './components/AppChrome';
+
+function AuthLoading() {
+    return (
+        <div className="centered-page" role="status">
+            <span className="spinner" aria-hidden="true" />
+            読み込み中…
+        </div>
+    );
+}
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
     const { isAuthenticated, isLoading } = useAuth();
 
     if (isLoading) {
-        return (
-            <div className="flex items-center justify-center" style={{ minHeight: '100vh' }}>
-                <div className="spinner"></div>
-            </div>
-        );
+        return <AuthLoading />;
     }
 
-    return isAuthenticated ? <>{children}</> : <Navigate to="/" replace />;
+    return isAuthenticated ? (
+        <>
+            <AppToolbar />
+            {children}
+        </>
+    ) : (
+        <Navigate to="/" replace />
+    );
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
     const { isAuthenticated, isLoading } = useAuth();
 
     if (isLoading) {
-        return (
-            <div className="flex items-center justify-center" style={{ minHeight: '100vh' }}>
-                <div className="spinner"></div>
-            </div>
-        );
+        return <AuthLoading />;
     }
 
     return isAuthenticated ? <Navigate to="/dashboard" replace /> : <>{children}</>;
