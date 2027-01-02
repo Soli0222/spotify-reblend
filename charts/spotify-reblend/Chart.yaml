@@ -4,5 +4,5 @@ description: A Helm chart for Spotify ReBlend application
 type: application
 sources:
   - https://github.com/Soli0222/spotify-reblend
-version: 0.7.1
-appVersion: 1.8.0
+version: 0.7.2
+appVersion: 1.8.1
