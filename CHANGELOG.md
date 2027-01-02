@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.1](https://github.com/Soli0222/spotify-reblend/compare/v1.8.0...v1.8.1) (2027-01-02)
+
+
+### バグ修正・依存関係の更新
+
+* **deps:** update node node-cron to v4.7.0 ([#407](https://github.com/Soli0222/spotify-reblend/issues/407)) ([19876ed](https://github.com/Soli0222/spotify-reblend/commit/19876edd89152d24229beeccfd59050e6882b482))
+* **deps:** update node tsx to ^4.23.18 ([#409](https://github.com/Soli0222/spotify-reblend/issues/409)) ([a0b6683](https://github.com/Soli0222/spotify-reblend/commit/a0b6683de06b7a668dea29e89e533aee9d6b582a))
+
 ## [1.8.0](https://github.com/Soli0222/spotify-reblend/compare/v1.7.4...v1.8.0) (2026-12-31)
 
 
